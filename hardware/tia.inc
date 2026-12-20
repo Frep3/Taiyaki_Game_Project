@@ -23,6 +23,15 @@ pf2     = $0f
 
 ctrlpf  = $0a
 
+; player size
+nusiz0  = $04
+
+; player mirror
+refp0   = $0b
+
+; vertical delay
+vdelp0  = $25
+
 ; player pose
 
 resp0   = $10

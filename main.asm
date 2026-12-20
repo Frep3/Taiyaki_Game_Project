@@ -17,6 +17,10 @@
 
     include "rooms/rooms.asm"
 
+; entities
+
+    include "entities/player.asm"
+
 
 
 reset:
@@ -27,6 +31,7 @@ reset:
     txs
 
     jsr video_init
+    jsr player_init
     jsr playfield_init
     lda #1
     jsr playfield_set_room
@@ -34,6 +39,8 @@ reset:
     jsr video_set_background
 
 main_loop:
+
+; make image
     jsr video_draw_frame
     jmp main_loop
 

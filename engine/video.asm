@@ -3,7 +3,7 @@
 ; =======================================
 
 ; video attributes
-video_bg_color = $00
+video_bg_color = $80
 
 video_init:
     lda #$00
@@ -41,8 +41,9 @@ video_draw_frame:
     sta colubk
 
     jsr playfield_begin_frame
+    jsr player_begin_frame
 
-    ldx #37
+    ldx #36
 
 vblank_loop:
     sta wsync
@@ -77,6 +78,8 @@ visible_loop:
 visible_no_change:
 
     sta wsync
+
+    jsr player_draw_line
 
     jmp visible_loop
 
