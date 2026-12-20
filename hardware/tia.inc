@@ -44,4 +44,5 @@ grp1    = $1c
 
 ; horizontal motion
 
+hmp0    = $20
 hmove   = $2a

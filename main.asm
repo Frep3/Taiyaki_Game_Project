@@ -33,7 +33,7 @@ reset:
     jsr video_init
     jsr player_init
     jsr playfield_init
-    lda #1
+    lda #0
     jsr playfield_set_room
     lda #$46
     jsr video_set_background

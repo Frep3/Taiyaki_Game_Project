@@ -2,6 +2,9 @@
 ; player module
 ; ========================================
 
+
+player_x = $83
+
 player_init:
 
 ; color
@@ -24,19 +27,6 @@ player_begin_frame:
 ; clear graphics
     lda #$00
     sta grp0
-
-; horizontal syncronization
-    sta wsync
-
-    ldx #8
-
-player_position_delay:
-
-    dex
-    bne player_position_delay
-
-; set horintal pose
-    sta resp0
 
     rts
 
@@ -62,4 +52,37 @@ player_check_end:
     sta grp0
 
 player_draw_end:
+    rts
+
+player_set_position:
+; horizontal sycronization
+; large positioning
+    sta wsync
+
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+
+    sta resp0
+; fine positionig
+
+    lda #$f0
+    sta hmp0
+
+; apply motion
+
+    sta wsync
+    sta hmove
+
     rts
