@@ -3,10 +3,15 @@ set -e
 
 cd "$(dirname "$0")"
 
+ROM="${1:?Usage: ./run.sh <binary>}"
+LISTING="${ROM%.*}.lst"
+
 make -C vendor/Rosetta-6502
 
 exec ./vendor/Rosetta-6502/main \
     --machine 2600 \
-    --bin "${1:?Usage: ./run.sh <binary>}" \
+    --bin "$ROM" \
+    --listing "$LISTING" \
     --video \
+    --monitor \
     --watch
