@@ -44,7 +44,6 @@ main_loop:
     jsr video_draw_frame
     jmp main_loop
 
-
     org $fffa
     dc.w reset
     dc.w reset
