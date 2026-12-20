@@ -38,27 +38,6 @@ playfield_begin_frame:
 
     rts
 
-
-playfield_prepare_line:
-
-; set line information
-
-    txa
-    cmp playfield_events_y,y
-    bne playfield_no_change
-
-    lda playfield_events_pf0,y
-
-    sec
-    rts
-
-playfield_no_change:
-
-; repeat previous line
-
-    clc
-    rts
-
 ; =================================
 ; room data
 ; =================================

@@ -14,9 +14,9 @@ player_init:
 ; start pose
     lda #$00
     sta player_graphics
-    lda #$20
+    lda #$00
     sta player_x
-    lda #$70
+    lda #$80
     sta player_y
 
     sec

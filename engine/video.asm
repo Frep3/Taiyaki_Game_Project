@@ -87,10 +87,13 @@ player_end:
 playfield_prepare:
     txa
     cmp playfield_events_y,y
-; horizontal syncronization
-    sta wsync
 
     bne default_update
+; horizontal syncronization
+    sta wsync
+; update player drawing
+    lda player_graphics
+    sta grp0
 
 ; update playfield drawing
     lda playfield_events_pf0,y
@@ -103,8 +106,11 @@ playfield_prepare:
     sta pf2
 
     iny
+    jmp visible_loop
 default_update:
-
+; horizontal syncronization
+    sta wsync
+; update player drawing
     lda player_graphics
     sta grp0
 
