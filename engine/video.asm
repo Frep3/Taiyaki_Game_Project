@@ -65,24 +65,27 @@ visible_loop:
 ; verify line is last
     beq visible_last_line
 
-; verify line needs change
+; prepare lines
+    jsr player_prepare_line
     jsr playfield_prepare_line
-    bcc visible_no_change
 
 ; horizontal syncronization
     sta wsync
 
+    bcs visible_change
+
+visible_update:
+
+    lda player_graphics
+    sta grp0
+
+    jmp visible_loop
+
+visible_change:
+; redraw playfield if necessary
     jsr playfield_apply_line
 
-    jmp visible_loop
-
-visible_no_change:
-
-    sta wsync
-
-    jsr player_draw_line
-
-    jmp visible_loop
+    jmp visible_update
 
 visible_last_line:
 

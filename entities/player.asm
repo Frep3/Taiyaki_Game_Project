@@ -3,14 +3,25 @@
 ; ========================================
 
 ; player attributes
-player_x = $82
+player_x        = $82
+player_y        = $83
+player_bottom   = $84
+player_graphics = $85
+PLAYER_HEIGHT = 8
 
 player_init:
 
 ; start pose
-    lda #$50
+    lda #$00
+    sta player_graphics
+    lda #$20
     sta player_x
+    lda #$70
+    sta player_y
 
+    sec
+    sbc #PLAYER_HEIGHT
+    sta player_bottom
 ; color
 
     lda #$9e
@@ -30,33 +41,38 @@ player_begin_frame:
 
 ; clear graphics
     lda #$00
+    sta player_graphics
     sta grp0
 
     rts
 
-player_draw_line:
+player_prepare_line:
 
-; verify player start
-    cpx #48
+; set line information
+
+    txa
+    cpx player_y
     bne player_check_end
 
-; start drawing
+; prepare graphics
     lda #%11111111
-    sta grp0
+    sta player_graphics
+
+
     rts
 
 player_check_end:
+; verify playe ends
+    cpx player_bottom
+    bne player_prepare_end
 
-; verify player end
-    cpx #40
-    bne player_draw_end
+    lda #%00000000
+    sta player_graphics
 
-; stop drawing
-    lda #$00
-    sta grp0
-
-player_draw_end:
+player_prepare_end:
     rts
+
+
 
 ; horizontal sycronization
 
