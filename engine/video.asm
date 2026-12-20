@@ -2,26 +2,21 @@
 ; video module
 ; =======================================
 
+; video attributes
+video_bg_color = $00
+
 video_init:
     lda #$00
+    sta video_bg_color
     sta colubk
-
-    lda #$0e
-    sta colupf
-
-    lda #$f0
-    sta pf0
-
-    lda #$00
-    sta pf1
-    sta pf2
-
-    lda #$00
-    sta ctrlpf
 
     lda #$00
     sta grp0
     sta grp1
+    rts
+
+video_set_background:
+    sta video_bg_color
     rts
 
 video_draw_frame:
@@ -42,6 +37,11 @@ video_draw_frame:
     lda #$02
     sta vblank
 
+    lda video_bg_color
+    sta colubk
+
+    jsr playfield_begin_frame
+
     ldx #37
 
 vblank_loop:
@@ -57,7 +57,10 @@ vblank_loop:
     ldx #192
 
 visible_loop:
-    lda #$00
+; draw elements
+    jsr playfield_draw_line
+
+; horizontal syncronisation
     sta wsync
     dex
     bne visible_loop

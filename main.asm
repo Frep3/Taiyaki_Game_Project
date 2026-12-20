@@ -11,6 +11,7 @@
 ; engine
 
     include "engine/video.asm"
+    include "engine/playfield.asm"
 
 
 
@@ -22,6 +23,9 @@ reset:
     txs
 
     jsr video_init
+    jsr playfield_init
+    lda #$46
+    jsr video_set_background
 
 main_loop:
     jsr video_draw_frame

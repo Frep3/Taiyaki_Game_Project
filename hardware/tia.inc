@@ -21,7 +21,7 @@ pf0     = $0d
 pf1     = $0e
 pf2     = $0f
 
-ctrlpf   = $0a
+ctrlpf  = $0a
 
 ; player pose
 
