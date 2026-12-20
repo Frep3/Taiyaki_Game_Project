@@ -2,18 +2,37 @@
 ;VIDEO CONSTANTS
 ;====================================
 
+; vetical sync and blank
+
 vsync   = $00
 vblank  = $01
 wsync   = $02
 
+; color
+
 colup0  = $06
 colup1  = $07
+colupf  = $08
 colubk  = $09
+
+; play field
+
+pf0     = $0d
+pf1     = $0e
+pf2     = $0f
+
+ctrlpf   = $0a
+
+; player pose
 
 resp0   = $10
 resp1   = $11
 
+; player grafics
+
 grp0    = $1b
 grp1    = $1c
+
+; horizontal motion
 
 hmove   = $2a

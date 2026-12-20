@@ -18,7 +18,7 @@ reset:
     sei
     cld
 
-    dlx #$ff
+    ldx #$ff
     txs
 
     jsr video_init
@@ -29,6 +29,6 @@ main_loop:
 
 
     org $fffa
-    dc.w resset
-    dc.w resset
-    dc.w resset
+    dc.w reset
+    dc.w reset
+    dc.w reset

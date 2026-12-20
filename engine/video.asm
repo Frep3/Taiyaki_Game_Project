@@ -1,17 +1,32 @@
 ; =======================================
-; video generator
+; video module
 ; =======================================
 
 video_init:
     lda #$00
     sta colubk
-    sta gpr0
-    sta gpr1
+
+    lda #$0e
+    sta colupf
+
+    lda #$f0
+    sta pf0
+
+    lda #$00
+    sta pf1
+    sta pf2
+
+    lda #$00
+    sta ctrlpf
+
+    lda #$00
+    sta grp0
+    sta grp1
     rts
 
 video_draw_frame:
 
-; syncronise vertical
+; vertical syncronisation
 
     lda #$02
     sta vsync
@@ -22,12 +37,12 @@ video_draw_frame:
     lda #$00
     sta vsync
 
-; syncronise horizontal
+; vertical blank
 
     lda #$02
     sta vblank
 
-    dlx #37
+    ldx #37
 
 vblank_loop:
     sta wsync
@@ -42,6 +57,7 @@ vblank_loop:
     ldx #192
 
 visible_loop:
+    lda #$00
     sta wsync
     dex
     bne visible_loop
@@ -57,7 +73,5 @@ overscan_loop:
     sta wsync
     dex
     bne overscan_loop
-
-    dla
 
     rts

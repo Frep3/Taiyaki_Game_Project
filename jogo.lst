@@ -1,0 +1,154 @@
+------- FILE main.asm LEVEL 1 PASS 1
+      1  0000					      processor	6502
+      2  0000 ????
+      3  0000 ????						; harware definition
+      4  0000 ????
+------- FILE hardware/tia.inc LEVEL 2 PASS 1
+      0  0000 ????				      include	"hardware/tia.inc"
+      1  0000 ????						;====================================
+      2  0000 ????						;VIDEO CONSTANTS
+      3  0000 ????						;====================================
+      4  0000 ????
+      5  0000 ????						; vetical sync and blank
+      6  0000 ????
+      7  0000 ????	       00 00	   vsync      =	$00
+      8  0000 ????	       00 01	   vblank     =	$01
+      9  0000 ????	       00 02	   wsync      =	$02
+     10  0000 ????
+     11  0000 ????						; color
+     12  0000 ????
+     13  0000 ????	       00 06	   colup0     =	$06
+     14  0000 ????	       00 07	   colup1     =	$07
+     15  0000 ????	       00 08	   colupf     =	$08
+     16  0000 ????	       00 09	   colubk     =	$09
+     17  0000 ????
+     18  0000 ????						; play field
+     19  0000 ????
+     20  0000 ????	       00 0d	   pf0	      =	$0d
+     21  0000 ????	       00 0e	   pf1	      =	$0e
+     22  0000 ????	       00 0f	   pf2	      =	$0f
+     23  0000 ????
+     24  0000 ????	       00 0a	   ctrlpf     =	$0a
+     25  0000 ????
+     26  0000 ????						; player pose
+     27  0000 ????
+     28  0000 ????	       00 10	   resp0      =	$10
+     29  0000 ????	       00 11	   resp1      =	$11
+     30  0000 ????
+     31  0000 ????						; player grafics
+     32  0000 ????
+     33  0000 ????	       00 1b	   grp0       =	$1b
+     34  0000 ????	       00 1c	   grp1       =	$1c
+     35  0000 ????
+     36  0000 ????						; horizontal motion
+     37  0000 ????
+     38  0000 ????	       00 2a	   hmove      =	$2a
+------- FILE main.asm
+      6  0000 ????
+      7  0000 ????						; ROM entry point
+      8  0000 ????
+      9  f000					      org	$f000
+     10  f000
+     11  f000							; engine
+     12  f000
+------- FILE engine/video.asm LEVEL 2 PASS 1
+      0  f000					      include	"engine/video.asm"
+      1  f000							; =======================================
+      2  f000							; video module
+      3  f000							; =======================================
+      4  f000
+      5  f000				   video_init
+      6  f000		       a9 00		      lda	#$00
+      7  f002		       85 09		      sta	colubk
+      8  f004
+      9  f004		       a9 0e		      lda	#$0e
+     10  f006		       85 08		      sta	colupf
+     11  f008
+     12  f008		       a9 f0		      lda	#$f0
+     13  f00a		       85 0d		      sta	pf0
+     14  f00c
+     15  f00c		       a9 00		      lda	#$00
+     16  f00e		       85 0e		      sta	pf1
+     17  f010		       85 0f		      sta	pf2
+     18  f012
+     19  f012		       a9 00		      lda	#$00
+     20  f014		       85 0a		      sta	ctrlpf
+     21  f016
+     22  f016		       a9 00		      lda	#$00
+     23  f018		       85 1b		      sta	grp0
+     24  f01a		       85 1c		      sta	grp1
+     25  f01c		       60		      rts
+     26  f01d
+     27  f01d				   video_draw_frame
+     28  f01d
+     29  f01d							; vertical syncronisation
+     30  f01d
+     31  f01d		       a9 02		      lda	#$02
+     32  f01f		       85 00		      sta	vsync
+     33  f021		       85 02		      sta	wsync
+     34  f023		       85 02		      sta	wsync
+     35  f025		       85 02		      sta	wsync
+     36  f027
+     37  f027		       a9 00		      lda	#$00
+     38  f029		       85 00		      sta	vsync
+     39  f02b
+     40  f02b							; vertical blank
+     41  f02b
+     42  f02b		       a9 02		      lda	#$02
+     43  f02d		       85 01		      sta	vblank
+     44  f02f
+     45  f02f		       a2 25		      ldx	#37
+     46  f031
+     47  f031				   vblank_loop
+     48  f031		       85 02		      sta	wsync
+     49  f033		       ca		      dex
+     50  f034		       d0 fb		      bne	vblank_loop
+     51  f036
+     52  f036		       a9 00		      lda	#$00
+     53  f038		       85 01		      sta	vblank
+     54  f03a
+     55  f03a							; visible area
+     56  f03a
+     57  f03a		       a2 c0		      ldx	#192
+     58  f03c
+     59  f03c				   visible_loop
+     60  f03c		       a9 00		      lda	#$00
+     61  f03e		       85 02		      sta	wsync
+     62  f040		       ca		      dex
+     63  f041		       d0 f9		      bne	visible_loop
+     64  f043
+     65  f043							; overscan
+     66  f043
+     67  f043		       a9 02		      lda	#$02
+     68  f045		       85 01		      sta	vblank
+     69  f047
+     70  f047		       a2 1e		      ldx	#30
+     71  f049
+     72  f049				   overscan_loop
+     73  f049		       85 02		      sta	wsync
+     74  f04b		       ca		      dex
+     75  f04c		       d0 fb		      bne	overscan_loop
+     76  f04e
+     77  f04e		       60		      rts
+------- FILE main.asm
+     14  f04f
+     15  f04f
+     16  f04f
+     17  f04f				   reset
+     18  f04f		       78		      sei
+     19  f050		       d8		      cld
+     20  f051
+     21  f051		       a2 ff		      ldx	#$ff
+     22  f053		       9a		      txs
+     23  f054
+     24  f054		       20 00 f0 	      jsr	video_init
+     25  f057
+     26  f057				   main_loop
+     27  f057		       20 1d f0 	      jsr	video_draw_frame
+     28  f05a		       4c 57 f0 	      jmp	main_loop
+     29  f05d
+     30  f05d
+     31  fffa					      org	$fffa
+     32  fffa		       4f f0		      dc.w	reset
+     33  fffc		       4f f0		      dc.w	reset
+     34  fffe		       4f f0		      dc.w	reset
