@@ -40,10 +40,11 @@ video_draw_frame:
     lda video_bg_color
     sta colubk
 
+    jsr player_set_position
     jsr playfield_begin_frame
     jsr player_begin_frame
 
-    ldx #36
+    ldx #35
 
 vblank_loop:
     sta wsync
