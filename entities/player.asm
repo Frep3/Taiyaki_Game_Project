@@ -2,10 +2,14 @@
 ; player module
 ; ========================================
 
-
-player_x = $83
+; player attributes
+player_x = $82
 
 player_init:
+
+; start pose
+    lda #$50
+    sta player_x
 
 ; color
 
@@ -54,31 +58,34 @@ player_check_end:
 player_draw_end:
     rts
 
-player_set_position:
 ; horizontal sycronization
+
+
+player_set_position:
 ; large positioning
+
+    lda player_x
+    sec
     sta wsync
 
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
-    nop
+player_large_positioning_loop:
 
-    sta resp0
+    sbc #15
+    bcs player_large_positioning_loop
+
+player_fine_positioning:
 ; fine positionig
 
-    lda #$f0
+    eor #7
+    asl
+    asl
+    asl
+    asl
     sta hmp0
+
+    bit player_x
+
+    sta resp0
 
 ; apply motion
 
