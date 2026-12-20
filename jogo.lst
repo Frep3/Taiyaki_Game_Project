@@ -95,7 +95,7 @@
      40  f022		       a5 00		      lda	video_bg_color
      41  f024		       85 09		      sta	colubk
      42  f026
-     43  f026		       20 52 f0 	      jsr	playfield_begin_frame
+     43  f026		       20 61 f0 	      jsr	playfield_begin_frame
      44  f029
      45  f029		       a2 25		      ldx	#37
      46  f02b
@@ -112,88 +112,156 @@
      57  f034		       a2 c0		      ldx	#192
      58  f036
      59  f036				   visible_loop
-     60  f036							; draw elements
-     61  f036		       20 5d f0 	      jsr	playfield_draw_line
-     62  f039
-     63  f039							; horizontal syncronisation
-     64  f039		       85 02		      sta	wsync
-     65  f03b		       ca		      dex
-     66  f03c		       d0 f8		      bne	visible_loop
-     67  f03e
-     68  f03e							; overscan
+     60  f036
+     61  f036		       ca		      dex
+     62  f037
+     63  f037							; verify line is last
+     64  f037		       f0 12		      beq	visible_last_line
+     65  f039
+     66  f039							; verify line needs change
+     67  f039		       20 6e f0 	      jsr	playfield_prepare_line
+     68  f03c		       90 08		      bcc	visible_no_change
      69  f03e
-     70  f03e		       a9 02		      lda	#$02
-     71  f040		       85 01		      sta	vblank
-     72  f042
-     73  f042		       a2 1e		      ldx	#30
-     74  f044
-     75  f044				   overscan_loop
-     76  f044		       85 02		      sta	wsync
-     77  f046		       ca		      dex
-     78  f047		       d0 fb		      bne	overscan_loop
-     79  f049
-     80  f049		       60		      rts
+     70  f03e							; horizontal syncronization
+     71  f03e		       85 02		      sta	wsync
+     72  f040
+     73  f040		       20 7b f0 	      jsr	playfield_apply_line
+     74  f043
+     75  f043		       4c 36 f0 	      jmp	visible_loop
+     76  f046
+     77  f046				   visible_no_change
+     78  f046
+     79  f046		       85 02		      sta	wsync
+     80  f048
+     81  f048		       4c 36 f0 	      jmp	visible_loop
+     82  f04b
+     83  f04b				   visible_last_line
+     84  f04b
+     85  f04b		       85 02		      sta	wsync
+     86  f04d
+     87  f04d							; overscan
+     88  f04d
+     89  f04d		       a9 02		      lda	#$02
+     90  f04f		       85 01		      sta	vblank
+     91  f051
+     92  f051		       a2 1e		      ldx	#30
+     93  f053
+     94  f053				   overscan_loop
+     95  f053		       85 02		      sta	wsync
+     96  f055		       ca		      dex
+     97  f056		       d0 fb		      bne	overscan_loop
+     98  f058
+     99  f058		       60		      rts
 ------- FILE main.asm
 ------- FILE engine/playfield.asm LEVEL 2 PASS 2
-      0  f04a					      include	"engine/playfield.asm"
-      1  f04a							; ======================================
-      2  f04a							; playfield module
-      3  f04a							; ======================================
-      4  f04a
-      5  f04a				   playfield_init
-      6  f04a
-      7  f04a		       a9 0e		      lda	#$0e
-      8  f04c		       85 08		      sta	colupf
-      9  f04e
-     10  f04e		       a9 01		      lda	#%00000001
-     11  f050		       85 0a		      sta	ctrlpf
-     12  f052
-     13  f052				   playfield_begin_frame
-     14  f052
-     15  f052		       a9 10		      lda	#%00010000
-     16  f054		       85 0d		      sta	pf0
-     17  f056
-     18  f056		       a9 00		      lda	#%00000000
-     19  f058		       85 0e		      sta	pf1
-     20  f05a		       85 0f		      sta	pf2
-     21  f05c
-     22  f05c		       60		      rts
-     23  f05d
-     24  f05d				   playfield_draw_line
-     25  f05d
-     26  f05d		       e0 08		      cpx	#8
-     27  f05f		       d0 0a		      bne	playfield_draw_end
-     28  f061
-     29  f061		       a9 f0		      lda	#%11110000
-     30  f063		       85 0d		      sta	pf0
-     31  f065
-     32  f065		       a9 ff		      lda	#%11111111
-     33  f067		       85 0e		      sta	pf1
-     34  f069		       85 0f		      sta	pf2
-     35  f06b				   playfield_draw_end
-     36  f06b		       60		      rts
+      0  f059					      include	"engine/playfield.asm"
+      1  f059							; ======================================
+      2  f059							; playfield module
+      3  f059							; ======================================
+      4  f059
+      5  f059				   playfield_init
+      6  f059
+      7  f059		       a9 0e		      lda	#$0e
+      8  f05b		       85 08		      sta	colupf
+      9  f05d
+     10  f05d		       a9 01		      lda	#%00000001
+     11  f05f		       85 0a		      sta	ctrlpf
+     12  f061
+     13  f061							; walls
+     14  f061
+     15  f061				   playfield_begin_frame
+     16  f061
+     17  f061		       a0 00		      ldy	#0
+     18  f063
+     19  f063		       a9 10		      lda	#%00010000
+     20  f065		       85 0d		      sta	pf0
+     21  f067
+     22  f067		       a9 00		      lda	#%00000000
+     23  f069		       85 0e		      sta	pf1
+     24  f06b		       85 0f		      sta	pf2
+     25  f06d
+     26  f06d		       60		      rts
+     27  f06e
+     28  f06e
+     29  f06e				   playfield_prepare_line
+     30  f06e
+     31  f06e		       8a		      txa
+     32  f06f		       d9 8a f0 	      cmp	playfield_events_y,y
+     33  f072		       d0 05		      bne	playfield_no_change
+     34  f074
+     35  f074		       b9 8e f0 	      lda	playfield_events_pf0,y
+     36  f077
+     37  f077		       38		      sec
+     38  f078		       60		      rts
+     39  f079
+     40  f079				   playfield_no_change
+     41  f079
+     42  f079		       18		      clc
+     43  f07a		       60		      rts
+     44  f07b
+     45  f07b				   playfield_apply_line
+     46  f07b
+     47  f07b		       85 0d		      sta	pf0
+     48  f07d
+     49  f07d		       b9 98 f0 	      lda	playfield_events_pf1,y
+     50  f080		       85 0e		      sta	pf1
+     51  f082
+     52  f082		       b9 9b f0 	      lda	playfield_events_pf2,y
+     53  f085		       85 0f		      sta	pf2
+     54  f087
+     55  f087		       c8		      iny
+     56  f088		       60		      rts
+     57  f089
+     58  f089
+     59  f089				   playfield_draw_end
+     60  f089		       60		      rts
+     61  f08a
+     62  f08a							; =================================
+     63  f08a							; room data
+     64  f08a							; =================================
+     65  f08a
+     66  f08a				   playfield_events_y
+     67  f08a		       68 60 08 00	      dc.b	104, 96, 8, 0
+     68  f08e
+     69  f08e				   playfield_events_pf0
+     70  f08e
+     71  f08e							; room 0
+     72  f08e		       10 10 f0 00	      dc.b	$10, $10, $f0, $00
+     73  f092
+     74  f092							; room 1
+     75  f092		       10 10 10 10*	      dc.b	$10, $10, $10, $10, $f0, $00
+     76  f098
+     77  f098				   playfield_events_pf1
+     78  f098		       00		      dc.b	%00000000
+     79  f099		       00		      dc.b	%00000000
+     80  f09a		       ff		      dc.b	%11111111
+     81  f09b
+     82  f09b				   playfield_events_pf2
+     83  f09b		       f0		      dc.b	%11110000
+     84  f09c		       00		      dc.b	%00000000
+     85  f09d		       ff		      dc.b	%11111111
 ------- FILE main.asm
-     15  f06c
-     16  f06c
-     17  f06c
-     18  f06c				   reset
-     19  f06c		       78		      sei
-     20  f06d		       d8		      cld
-     21  f06e
-     22  f06e		       a2 ff		      ldx	#$ff
-     23  f070		       9a		      txs
-     24  f071
-     25  f071		       20 00 f0 	      jsr	video_init
-     26  f074		       20 4a f0 	      jsr	playfield_init
-     27  f077		       a9 46		      lda	#$46
-     28  f079		       20 0d f0 	      jsr	video_set_background
-     29  f07c
-     30  f07c				   main_loop
-     31  f07c		       20 10 f0 	      jsr	video_draw_frame
-     32  f07f		       4c 7c f0 	      jmp	main_loop
-     33  f082
-     34  f082
+     15  f09e
+     16  f09e
+     17  f09e
+     18  f09e				   reset
+     19  f09e		       78		      sei
+     20  f09f		       d8		      cld
+     21  f0a0
+     22  f0a0		       a2 ff		      ldx	#$ff
+     23  f0a2		       9a		      txs
+     24  f0a3
+     25  f0a3		       20 00 f0 	      jsr	video_init
+     26  f0a6		       20 59 f0 	      jsr	playfield_init
+     27  f0a9		       a9 46		      lda	#$46
+     28  f0ab		       20 0d f0 	      jsr	video_set_background
+     29  f0ae
+     30  f0ae				   main_loop
+     31  f0ae		       20 10 f0 	      jsr	video_draw_frame
+     32  f0b1		       4c ae f0 	      jmp	main_loop
+     33  f0b4
+     34  f0b4
      35  fffa					      org	$fffa
-     36  fffa		       6c f0		      dc.w	reset
-     37  fffc		       6c f0		      dc.w	reset
-     38  fffe		       6c f0		      dc.w	reset
+     36  fffa		       9e f0		      dc.w	reset
+     37  fffc		       9e f0		      dc.w	reset
+     38  fffe		       9e f0		      dc.w	reset

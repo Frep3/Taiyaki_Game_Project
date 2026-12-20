@@ -57,13 +57,32 @@ vblank_loop:
     ldx #192
 
 visible_loop:
-; draw elements
-    jsr playfield_draw_line
 
-; horizontal syncronisation
-    sta wsync
     dex
-    bne visible_loop
+
+; verify line is last
+    beq visible_last_line
+
+; verify line needs change
+    jsr playfield_prepare_line
+    bcc visible_no_change
+
+; horizontal syncronization
+    sta wsync
+
+    jsr playfield_apply_line
+
+    jmp visible_loop
+
+visible_no_change:
+
+    sta wsync
+
+    jmp visible_loop
+
+visible_last_line:
+
+    sta wsync
 
 ; overscan
 
