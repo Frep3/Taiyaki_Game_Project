@@ -13,6 +13,10 @@
     include "engine/video.asm"
     include "engine/playfield.asm"
 
+; rooms
+
+    include "rooms/rooms.asm"
+
 
 
 reset:
@@ -24,6 +28,8 @@ reset:
 
     jsr video_init
     jsr playfield_init
+    lda #1
+    jsr playfield_set_room
     lda #$46
     jsr video_set_background
 

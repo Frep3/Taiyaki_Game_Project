@@ -95,7 +95,7 @@
      40  f022		       a5 00		      lda	video_bg_color
      41  f024		       85 09		      sta	colubk
      42  f026
-     43  f026		       20 61 f0 	      jsr	playfield_begin_frame
+     43  f026		       20 65 f0 	      jsr	playfield_begin_frame
      44  f029
      45  f029		       a2 25		      ldx	#37
      46  f02b
@@ -119,13 +119,13 @@
      64  f037		       f0 12		      beq	visible_last_line
      65  f039
      66  f039							; verify line needs change
-     67  f039		       20 6e f0 	      jsr	playfield_prepare_line
+     67  f039		       20 75 f0 	      jsr	playfield_prepare_line
      68  f03c		       90 08		      bcc	visible_no_change
      69  f03e
      70  f03e							; horizontal syncronization
      71  f03e		       85 02		      sta	wsync
      72  f040
-     73  f040		       20 7b f0 	      jsr	playfield_apply_line
+     73  f040		       20 82 f0 	      jsr	playfield_apply_line
      74  f043
      75  f043		       4c 36 f0 	      jmp	visible_loop
      76  f046
@@ -159,109 +159,149 @@
       2  f059							; playfield module
       3  f059							; ======================================
       4  f059
-      5  f059				   playfield_init
+      5  f059							; playfield attributes
       6  f059
-      7  f059		       a9 0e		      lda	#$0e
-      8  f05b		       85 08		      sta	colupf
-      9  f05d
-     10  f05d		       a9 01		      lda	#%00000001
-     11  f05f		       85 0a		      sta	ctrlpf
-     12  f061
-     13  f061							; walls
-     14  f061
-     15  f061				   playfield_begin_frame
-     16  f061
-     17  f061		       a0 00		      ldy	#0
-     18  f063
-     19  f063		       a9 10		      lda	#%00010000
-     20  f065		       85 0d		      sta	pf0
-     21  f067
-     22  f067		       a9 00		      lda	#%00000000
-     23  f069		       85 0e		      sta	pf1
-     24  f06b		       85 0f		      sta	pf2
-     25  f06d
-     26  f06d		       60		      rts
-     27  f06e
-     28  f06e
-     29  f06e				   playfield_prepare_line
-     30  f06e
-     31  f06e		       8a		      txa
-     32  f06f		       d9 8a f0 	      cmp	playfield_events_y,y
-     33  f072		       d0 05		      bne	playfield_no_change
-     34  f074
-     35  f074		       b9 8e f0 	      lda	playfield_events_pf0,y
-     36  f077
-     37  f077		       38		      sec
-     38  f078		       60		      rts
-     39  f079
-     40  f079				   playfield_no_change
-     41  f079
-     42  f079		       18		      clc
-     43  f07a		       60		      rts
-     44  f07b
-     45  f07b				   playfield_apply_line
-     46  f07b
-     47  f07b		       85 0d		      sta	pf0
-     48  f07d
-     49  f07d		       b9 98 f0 	      lda	playfield_events_pf1,y
-     50  f080		       85 0e		      sta	pf1
-     51  f082
-     52  f082		       b9 9b f0 	      lda	playfield_events_pf2,y
-     53  f085		       85 0f		      sta	pf2
-     54  f087
-     55  f087		       c8		      iny
-     56  f088		       60		      rts
-     57  f089
-     58  f089
-     59  f089				   playfield_draw_end
-     60  f089		       60		      rts
-     61  f08a
-     62  f08a							; =================================
-     63  f08a							; room data
-     64  f08a							; =================================
-     65  f08a
-     66  f08a				   playfield_events_y
-     67  f08a		       68 60 08 00	      dc.b	104, 96, 8, 0
-     68  f08e
-     69  f08e				   playfield_events_pf0
-     70  f08e
-     71  f08e							; room 0
-     72  f08e		       10 10 f0 00	      dc.b	$10, $10, $f0, $00
-     73  f092
-     74  f092							; room 1
-     75  f092		       10 10 10 10*	      dc.b	$10, $10, $10, $10, $f0, $00
-     76  f098
-     77  f098				   playfield_events_pf1
-     78  f098		       00		      dc.b	%00000000
-     79  f099		       00		      dc.b	%00000000
-     80  f09a		       ff		      dc.b	%11111111
-     81  f09b
-     82  f09b				   playfield_events_pf2
-     83  f09b		       f0		      dc.b	%11110000
-     84  f09c		       00		      dc.b	%00000000
-     85  f09d		       ff		      dc.b	%11111111
+      7  f059		       00 81	   playfield_room =	$81
+      8  f059
+      9  f059				   playfield_init
+     10  f059
+     11  f059							; init curren room
+     12  f059
+     13  f059		       a9 00		      lda	#$00
+     14  f05b		       85 81		      sta	playfield_room
+     15  f05d
+     16  f05d		       a9 0e		      lda	#$0e
+     17  f05f		       85 08		      sta	colupf
+     18  f061
+     19  f061		       a9 01		      lda	#%00000001
+     20  f063		       85 0a		      sta	ctrlpf
+     21  f065
+     22  f065							; walls
+     23  f065
+     24  f065				   playfield_begin_frame
+     25  f065
+     26  f065							; load current room starting index
+     27  f065		       a6 81		      ldx	playfield_room
+     28  f067		       bc bb f0 	      ldy	room_offsets,x
+     29  f06a
+     30  f06a							; first line set
+     31  f06a
+     32  f06a		       a9 10		      lda	#%00010000
+     33  f06c		       85 0d		      sta	pf0
+     34  f06e
+     35  f06e		       a9 00		      lda	#%00000000
+     36  f070		       85 0e		      sta	pf1
+     37  f072		       85 0f		      sta	pf2
+     38  f074
+     39  f074		       60		      rts
+     40  f075
+     41  f075
+     42  f075				   playfield_prepare_line
+     43  f075
+     44  f075							; set line information
+     45  f075
+     46  f075		       8a		      txa
+     47  f076		       d9 90 f0 	      cmp	playfield_events_y,y
+     48  f079		       d0 05		      bne	playfield_no_change
+     49  f07b
+     50  f07b		       b9 9a f0 	      lda	playfield_events_pf0,y
+     51  f07e
+     52  f07e		       38		      sec
+     53  f07f		       60		      rts
+     54  f080
+     55  f080				   playfield_no_change
+     56  f080
+     57  f080							; repeat previous line
+     58  f080
+     59  f080		       18		      clc
+     60  f081		       60		      rts
+     61  f082
+     62  f082				   playfield_apply_line
+     63  f082
+     64  f082							; draw line
+     65  f082
+     66  f082		       85 0d		      sta	pf0
+     67  f084
+     68  f084		       b9 a4 f0 	      lda	playfield_events_pf1,y
+     69  f087		       85 0e		      sta	pf1
+     70  f089
+     71  f089		       b9 ae f0 	      lda	playfield_events_pf2,y
+     72  f08c		       85 0f		      sta	pf2
+     73  f08e
+     74  f08e		       c8		      iny
+     75  f08f		       60		      rts
+     76  f090
+     77  f090
+     78  f090							; =================================
+     79  f090							; room data
+     80  f090							; =================================
+     81  f090
+     82  f090				   playfield_events_y
+     83  f090							; room 0
+     84  f090		       68 60 08 00	      dc.b	104, 96, 8, 0
+     85  f094							; room 1
+     86  f094		       98 90 48 40*	      dc.b	152, 144, 72, 64, 8, 0
+     87  f09a
+     88  f09a				   playfield_events_pf0
+     89  f09a
+     90  f09a							; room 0
+     91  f09a		       10 10 f0 00	      dc.b	$10, $10, $f0, $00
+     92  f09e
+     93  f09e							; room 1
+     94  f09e		       10 10 10 10*	      dc.b	$10, $10, $10, $10, $f0, $00
+     95  f0a4
+     96  f0a4				   playfield_events_pf1
+     97  f0a4
+     98  f0a4							; room 0
+     99  f0a4		       00 00 ff 00	      dc.b	$00, $00, $ff, $00
+    100  f0a8
+    101  f0a8							; room 1
+    102  f0a8		       3c 00 00 00*	      dc.b	$3c, $00, $00, $00, $ff, $00
+    103  f0ae
+    104  f0ae				   playfield_events_pf2
+    105  f0ae
+    106  f0ae							; room 0
+    107  f0ae		       f0 00 ff 00	      dc.b	$f0, $00, $ff, $00
+    108  f0b2
+    109  f0b2							; room 1
+    110  f0b2		       00 00 f0 00*	      dc.b	$00, $00, $f0, $00, $ff, $00
+    111  f0b8
+    112  f0b8				   playfield_set_room
+    113  f0b8
+    114  f0b8		       85 81		      sta	playfield_room
+    115  f0ba		       60		      rts
 ------- FILE main.asm
-     15  f09e
-     16  f09e
-     17  f09e
-     18  f09e				   reset
-     19  f09e		       78		      sei
-     20  f09f		       d8		      cld
-     21  f0a0
-     22  f0a0		       a2 ff		      ldx	#$ff
-     23  f0a2		       9a		      txs
-     24  f0a3
-     25  f0a3		       20 00 f0 	      jsr	video_init
-     26  f0a6		       20 59 f0 	      jsr	playfield_init
-     27  f0a9		       a9 46		      lda	#$46
-     28  f0ab		       20 0d f0 	      jsr	video_set_background
-     29  f0ae
-     30  f0ae				   main_loop
-     31  f0ae		       20 10 f0 	      jsr	video_draw_frame
-     32  f0b1		       4c ae f0 	      jmp	main_loop
-     33  f0b4
-     34  f0b4
-     35  fffa					      org	$fffa
-     36  fffa		       9e f0		      dc.w	reset
-     37  fffc		       9e f0		      dc.w	reset
-     38  fffe		       9e f0		      dc.w	reset
+     15  f0bb
+     16  f0bb							; rooms
+     17  f0bb
+------- FILE rooms/rooms.asm LEVEL 2 PASS 2
+      0  f0bb					      include	"rooms/rooms.asm"
+      1  f0bb				   room_offsets
+      2  f0bb		       00 04		      dc.b	0, 4
+------- FILE main.asm
+     19  f0bd
+     20  f0bd
+     21  f0bd
+     22  f0bd				   reset
+     23  f0bd		       78		      sei
+     24  f0be		       d8		      cld
+     25  f0bf
+     26  f0bf		       a2 ff		      ldx	#$ff
+     27  f0c1		       9a		      txs
+     28  f0c2
+     29  f0c2		       20 00 f0 	      jsr	video_init
+     30  f0c5		       20 59 f0 	      jsr	playfield_init
+     31  f0c8		       a9 01		      lda	#1
+     32  f0ca		       20 b8 f0 	      jsr	playfield_set_room
+     33  f0cd		       a9 46		      lda	#$46
+     34  f0cf		       20 0d f0 	      jsr	video_set_background
+     35  f0d2
+     36  f0d2				   main_loop
+     37  f0d2		       20 10 f0 	      jsr	video_draw_frame
+     38  f0d5		       4c d2 f0 	      jmp	main_loop
+     39  f0d8
+     40  f0d8
+     41  fffa					      org	$fffa
+     42  fffa		       bd f0		      dc.w	reset
+     43  fffc		       bd f0		      dc.w	reset
+     44  fffe		       bd f0		      dc.w	reset
