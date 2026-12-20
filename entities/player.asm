@@ -2,6 +2,9 @@
 ; player module
 ; ========================================
 
+
+player_x = $83
+
 player_init:
 
 ; color
