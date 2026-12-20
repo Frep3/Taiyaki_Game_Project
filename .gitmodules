@@ -1,0 +1,4 @@
+[submodule "vendor/Rosetta-6502"]
+	path = vendor/Rosetta-6502
+	url = https://github.com/dwego/Rosetta-6502.git
+	branch = main
