@@ -65,27 +65,50 @@ visible_loop:
 ; verify line is last
     beq visible_last_line
 
-; prepare lines
-    jsr player_prepare_line
-    jsr playfield_prepare_line
+; prepare player
+player_start:
+    cpx player_y
+    bne player_end
 
+; player graphics on
+    lda #%11111111
+    sta player_graphics
+
+    jmp playfield_prepare
+
+player_end:
+    cpx player_bottom
+    bne playfield_prepare
+
+; player graphics off
+    lda #%00000000
+    sta player_graphics
+
+playfield_prepare:
+    txa
+    cmp playfield_events_y,y
 ; horizontal syncronization
     sta wsync
 
-    bcs visible_change
+    bne default_update
 
-visible_update:
+; update playfield drawing
+    lda playfield_events_pf0,y
+    sta pf0
+
+    lda playfield_events_pf1,y
+    sta pf1
+
+    lda playfield_events_pf2,y
+    sta pf2
+
+    iny
+default_update:
 
     lda player_graphics
     sta grp0
 
     jmp visible_loop
-
-visible_change:
-; redraw playfield if necessary
-    jsr playfield_apply_line
-
-    jmp visible_update
 
 visible_last_line:
 

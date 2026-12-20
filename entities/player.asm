@@ -46,34 +46,6 @@ player_begin_frame:
 
     rts
 
-player_prepare_line:
-
-; set line information
-
-    txa
-    cpx player_y
-    bne player_check_end
-
-; prepare graphics
-    lda #%11111111
-    sta player_graphics
-
-
-    rts
-
-player_check_end:
-; verify playe ends
-    cpx player_bottom
-    bne player_prepare_end
-
-    lda #%00000000
-    sta player_graphics
-
-player_prepare_end:
-    rts
-
-
-
 ; horizontal sycronization
 
 

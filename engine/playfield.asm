@@ -59,22 +59,6 @@ playfield_no_change:
     clc
     rts
 
-playfield_apply_line:
-
-; draw line
-
-    sta pf0
-
-    lda playfield_events_pf1,y
-    sta pf1
-
-    lda playfield_events_pf2,y
-    sta pf2
-
-    iny
-    rts
-
-
 ; =================================
 ; room data
 ; =================================
