@@ -305,8 +305,6 @@ video_draw_buffer_a:
         lda #$02
         sta vblank
 
-        jsr music_play
-
     ; update music
 
         jsr music_play
