@@ -13,6 +13,7 @@
     include "rooms/room_00.asm"
 
     include "entities/player.asm"
+    include "entities/player_movement.asm"
 
 ; queue sound effect
 
@@ -47,9 +48,7 @@ reset:
 
 main_loop:
 
-    jsr input_update
     jsr video_draw_frame
-
     jmp main_loop
 
     bank_end 7

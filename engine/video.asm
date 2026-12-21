@@ -315,6 +315,11 @@ video_visible_end:
 
     jsr music_play
 
+; gameplay update during overscan
+
+    jsr input_update
+    jsr player_move_horizontal
+
 ; overscan synchronization
 
 video_overscan_wait:
