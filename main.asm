@@ -6,15 +6,9 @@
     include "music/vcs.h"
     include "engine/banking.asm"
 
-; shared RIOT RAM
+; shared audio RAM
 
-    seg.u music_ram
-    org $A6
-
-    include "music/action_theme_variables.asm"
-
-sfx_pos:
-    ds 1
+    include "music/music_ram.asm"
 
 ; bank 0 - audio
     include "banks/bank_0.asm"

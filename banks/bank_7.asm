@@ -27,6 +27,20 @@ play_sfx:
 
 ; initialization
 
+; initialize audio state
+music_init:
+
+    lda #0
+    sta sfx_pos
+
+    lda #MUSIC_NONE
+    sta music_current_track
+
+; select gameplay soundtrack
+
+    lda #MUSIC_ACTION
+    jsr music_select
+
 reset:
 
     sei
