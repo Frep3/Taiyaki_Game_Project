@@ -16,7 +16,7 @@
 ; limitations under the License.
 
 ; Song author: dweg0
-; Song name: Home 
+; Song name: Title-theme
 
 ; @com.wudsn.ide.asm.hardware=ATARI2600
 
