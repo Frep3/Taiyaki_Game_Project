@@ -1,30 +1,233 @@
-; =======================================
+; ========================================
 ; video module
-; =======================================
+; ========================================
 
 ; video attributes
-video_bg_color = $80
+
+video_bg_color       = $80
+video_rows_remaining = $92
+
+; video constants
+
+video_visible_rows   = 24
+video_vblank_lines   = 26
+video_overscan_lines = 30
+
+; ========================================
+; playfield rendering macros
+; ========================================
+
+; {1}: active playfield buffer
+
+    mac draw_left
+
+    lda ({2}),y
+    sta grp0
+
+    lda {1}
+    sta pf0
+
+    lda {1}+1
+    sta pf1
+
+    lda {1}+2
+    sta pf2
+
+    endm
+
+    mac draw_right
+
+    lda {1}+3
+    sta pf0
+
+    lda {1}+4
+    sta pf1
+
+    lda {1}+5
+    sta pf2
+
+    endm
+
+; ========================================
+; row rendering macro
+; ========================================
+
+; {1}: active buffer
+; {2}: inactive buffer
+; Y: next map row offset
+; X: temporary lookup table index
+
+    mac draw_row
+
+; scanline 1 - prepare left pf0
+
+    lda #$00
+    sta wsync
+    sta vblank
+
+    draw_left {1}, player_line_ptr_0
+
+    lda room_00_data,y
+    lsr
+    lsr
+    lsr
+    tax
+
+    draw_right {1}
+
+    txa
+    lsr
+    tax
+    lda playfield_reverse_byte,x
+    sta {2}
+
+; scanline 2 - prepare left pf1 high bits
+
+    sta wsync
+    draw_left {1}, player_line_ptr_1
+
+    lda room_00_data,y
+    asl
+    asl
+    asl
+    asl
+    sta {2}+1
+
+    draw_right {1}
+
+    iny
+
+; scanline 3 - prepare left pf1 low bits
+
+    sta wsync
+    draw_left {1}, player_line_ptr_2
+
+    lda room_00_data,y
+    lsr
+    lsr
+    lsr
+    lsr
+    tax
+
+    draw_right {1}
+
+    txa
+    ora {2}+1
+    sta {2}+1
+
+; scanline 4 - prepare left pf2 high bits
+
+    sta wsync
+    draw_left {1}, player_line_ptr_3
+
+    lda room_00_data,y
+    asl
+    asl
+    asl
+    asl
+    sta {2}+2
+
+    draw_right {1}
+
+    iny
+
+; scanline 5 - combine and reverse left pf2
+
+    sta wsync
+    draw_left {1}, player_line_ptr_4
+
+    lda room_00_data,y
+    lsr
+    lsr
+    lsr
+    lsr
+    tax
+
+    draw_right {1}
+
+    txa
+    ora {2}+2
+
+    tax
+    lda playfield_reverse_byte,x
+    sta {2}+2
+
+; scanline 6 - prepare right pf0
+
+    sta wsync
+    draw_left {1}, player_line_ptr_5
+
+    lda room_00_data,y
+    tax
+    lda playfield_reverse_byte,x
+
+    and #%11110000
+    sta {2}+3
+
+    draw_right {1}
+
+    iny
+
+; scanline 7 - prepare right pf1
+
+    sta wsync
+    draw_left {1}, player_line_ptr_6
+
+    lda room_00_data,y
+    sta {2}+4
+
+    iny
+    nop
+
+    draw_right {1}
+
+; scanline 8 - prepare right pf2
+
+    sta wsync
+    draw_left {1}, player_line_ptr_7
+
+    lda room_00_data,y
+    tax
+    lda playfield_reverse_byte,x
+    sta {2}+5
+
+    draw_right {1}
+
+    iny
+
+    endm
+
+; ========================================
+; video initialization
+; ========================================
 
 video_init:
+
     lda #$00
     sta video_bg_color
     sta colubk
-
-    lda #$00
     sta grp0
     sta grp1
+
     rts
 
 video_set_background:
+
     sta video_bg_color
+
     rts
+
+; ========================================
+; frame rendering
+; ========================================
 
 video_draw_frame:
 
-; vertical syncronisation
+; vertical synchronization
 
     lda #$02
     sta vsync
+
     sta wsync
     sta wsync
     sta wsync
@@ -44,58 +247,77 @@ video_draw_frame:
     jsr playfield_begin_frame
     jsr player_begin_frame
 
-    ldx #35
+    ldx #video_vblank_lines
 
-vblank_loop:
+video_vblank_loop:
+
     sta wsync
+
     dex
-    bne vblank_loop
+    bne video_vblank_loop
 
-    lda #$00
-    sta vblank
-
+; ========================================
 ; visible area
+; ========================================
 
-    ldx #192
+    lda #video_visible_rows
+    sta video_rows_remaining
 
-visible_loop:
+; start preparing the second map row
 
-    dex
+    ldy #room_00_stride
 
-; verify line is last
-    beq visible_last_line
+; render buffer A and prepare buffer B
 
-; prepare lines
-    jsr player_prepare_line
-    jsr playfield_prepare_line
+video_draw_buffer_a:
 
-; horizontal syncronization
-    sta wsync
+    draw_row playfield_buffer_a,playfield_buffer_b
 
-    bcs visible_change
+    dec video_rows_remaining
 
-visible_update:
+; wrap the map offset before the last row
+; prepare the first row for the next frame
 
-    lda player_graphics
-    sta grp0
+    cpy #(room_00_height*room_00_stride)
+    bne video_draw_buffer_b
 
-    jmp visible_loop
+    ldy #0
 
-visible_change:
-; redraw playfield if necessary
-    jsr playfield_apply_line
+    ; render buffer B and prepare buffer A
 
-    jmp visible_update
+    video_draw_buffer_b:
 
-visible_last_line:
+        draw_row playfield_buffer_b,playfield_buffer_a
 
-    sta wsync
+        dec video_rows_remaining
+        beq video_visible_end
 
-; overscan
+        jmp video_draw_buffer_a
 
-    lda #$02
-    sta vblank
+    ; ========================================
+    ; overscan
+    ; ========================================
 
-    jsr music_play
+    video_visible_end:
 
-    rts
+        sta wsync
+
+        lda #$02
+        sta vblank
+
+    ; update music
+
+        jsr music_play
+
+    ; overscan synchronization
+
+        ldx #video_overscan_lines
+
+    video_overscan_loop:
+
+        sta wsync
+
+        dex
+        bne video_overscan_loop
+
+        rts

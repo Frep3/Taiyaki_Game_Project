@@ -3,31 +3,63 @@
 ; ========================================
 
 ; player attributes
+
 player_x        = $82
 player_y        = $83
 player_bottom   = $84
 player_graphics = $85
+
+; player rendering pointers
+; two bytes per pointer
+
+player_line_ptr_0 = $93
+player_line_ptr_1 = $95
+player_line_ptr_2 = $97
+player_line_ptr_3 = $99
+player_line_ptr_4 = $9b
+player_line_ptr_5 = $9d
+player_line_ptr_6 = $9f
+player_line_ptr_7 = $a1
+
+; vertical rendering state
+
+player_top_base    = $a3
+player_bottom_base = $a4
+player_render_phase = $a5
+
+; player constants
+
 PLAYER_HEIGHT = 8
+
+; ========================================
+; player initialization
+; ========================================
 
 player_init:
 
-; start pose
+; initialize graphics
+
     lda #$00
     sta player_graphics
-    lda #$20
+
+; initialize position
+
+    lda #80
     sta player_x
-    lda #$70
+
+    lda #128
     sta player_y
 
     sec
     sbc #PLAYER_HEIGHT
     sta player_bottom
-; color
+
+; configure color
 
     lda #$9e
     sta colup0
 
-; sprite config
+; configure sprite registers
 
     lda #$00
     sta nusiz0
@@ -37,75 +69,170 @@ player_init:
 
     rts
 
+; ========================================
+; vertical rendering preparation
+; ========================================
+
 player_begin_frame:
 
-; clear graphics
     lda #$00
-    sta player_graphics
     sta grp0
 
+    sta wsync
+
+; convert vertical counter to screen position
+
+    lda #191
+    sec
+    sbc player_y
+    bcc player_prepare_hidden
+
+; calculate sprite phase
+
+    pha
+
+    and #%00000111
+    sta player_render_phase
+
+    pla
+
+; calculate sprite row
+
+    lsr
+    lsr
+    lsr
+
+    tax
+
+; prepare visibility table bases
+
+    lda player_group_base,x
+    sta player_top_base
+
+    inx
+
+    lda player_group_base,x
+    sta player_bottom_base
+
+    jmp player_prepare_pointers
+
+player_prepare_hidden:
+
+    lda #4
+    sta player_top_base
+    sta player_bottom_base
+
+    lda #$00
+    sta player_render_phase
+
+; prepare eight scanline pointers
+
+player_prepare_pointers:
+
+    ldx #0
+    ldy #0
+
+player_pointer_loop:
+
+    sta wsync
+
+    cpx player_render_phase
+    bcc player_pointer_bottom
+
+    lda player_top_base
+    jmp player_pointer_store
+
+player_pointer_bottom:
+
+    lda player_bottom_base
+
+player_pointer_store:
+
+    sec
+    sbc player_phase_offsets,x
+
+    sta player_line_ptr_0,y
+
+    iny
+
+    lda #>player_visibility_table
+    sta player_line_ptr_0,y
+
+    iny
+    inx
+
+    cpx #8
+    bne player_pointer_loop
+
     rts
 
-player_prepare_line:
-
-; set line information
-
-    txa
-    cpx player_y
-    bne player_check_end
-
-; prepare graphics
-    lda #%11111111
-    sta player_graphics
-
-
-    rts
-
-player_check_end:
-; verify playe ends
-    cpx player_bottom
-    bne player_prepare_end
-
-    lda #%00000000
-    sta player_graphics
-
-player_prepare_end:
-    rts
-
-
-
-; horizontal sycronization
-
+; ========================================
+; horizontal positioning
+; ========================================
 
 player_set_position:
-; large positioning
 
     lda player_x
     sec
     sta wsync
 
-player_large_positioning_loop:
+; coarse positioning
+
+player_coarse_positioning:
 
     sbc #15
-    bcs player_large_positioning_loop
+    bcs player_coarse_positioning
 
-player_fine_positioning:
-; fine positionig
+; fine positioning
 
     eor #7
+
     asl
     asl
     asl
     asl
+
     sta hmp0
 
     bit player_x
 
     sta resp0
 
-; apply motion
+; apply horizontal motion
 
     sta wsync
     sta hmove
 
     rts
+
+; ========================================
+; vertical rendering lookup tables
+; ========================================
+
+player_group_base:
+
+    dc.b 123, 118, 113, 108, 103, 98
+    dc.b 93, 88, 83, 78, 73, 68
+    dc.b 63, 58, 53, 48, 43, 38
+    dc.b 33, 28, 23, 18, 13, 128
+
+; hidden group
+
+    dc.b 4
+
+; map offset changes between scanlines
+
+player_phase_offsets:
+
+    dc.b 0, 0, 1, 1, 2, 2, 3, 4
+
+; visibility lookup table
+; must remain page aligned
+
+    align 256
+
+player_visibility_table:
+
+    ds.b 128, $00
+    dc.b $ff
+    ds.b 127, $00

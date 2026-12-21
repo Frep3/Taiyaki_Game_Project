@@ -16,6 +16,7 @@
 ; rooms
 
     include "rooms/rooms.asm"
+    include "rooms/room_00.asm"
 
 ; entities
 
