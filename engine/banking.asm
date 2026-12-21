@@ -40,6 +40,8 @@ bank_reset      = $FFE0
     bit BANK_ENGINE
     rts
 
+    endm
+
 
 ; ========================================
 ; bank finalization
