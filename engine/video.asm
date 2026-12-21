@@ -319,6 +319,8 @@ video_visible_end:
 
     jsr input_update
     jsr player_move_horizontal
+    jsr player_jump_update
+    jsr physics_update
 
 ; overscan synchronization
 

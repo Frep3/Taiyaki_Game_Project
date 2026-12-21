@@ -8,6 +8,9 @@
     include "engine/video.asm"
     include "engine/playfield.asm"
     include "engine/input.asm"
+    include "engine/room_collision.asm"
+    include "engine/physics.asm"
+    include "engine/player_jump.asm"
 
     include "rooms/rooms.asm"
     include "rooms/room_00.asm"
@@ -40,6 +43,12 @@ reset:
 
     lda #0
     jsr playfield_set_room
+
+    lda #<room_00_data
+    ldx #>room_00_data
+    jsr room_collision_set_bipmap
+
+    jsr physics_init
 
     lda #$46
     jsr video_set_background
