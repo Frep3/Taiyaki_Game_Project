@@ -3,6 +3,7 @@
 ; ========================================
 
 PLAYER_WIDTH      = 8
+PLAYER_JUMP_SPEED = 8
 PLAYER_MOVE_SPEED = 2
 PLAYER_X_MIN      = 0
 PLAYER_X_MAX      = ROOM_PIXEL_WIDTH-PLAYER_WIDTH
@@ -56,3 +57,23 @@ player_move_max:
 player_move_store:
 
     jmp collision_move_x
+
+
+player_jump_update:
+
+    lda input_pressed
+    and #INPUT_FIRE
+    beq player_jump_done
+
+    jsr collision_grounded
+    bcc player_jump_done
+
+    lda #PLAYER_JUMP_SPEED
+    sta player_vy
+
+    lda #0
+    sta player_grounded
+
+player_jump_done:
+
+    rts
