@@ -5,7 +5,7 @@
 ; video attributes
 
 video_bg_color       = $80
-video_rows_remaining = $92
+video_rows_pair_remaining = $92
 
 ; video constants
 
@@ -243,6 +243,7 @@ video_draw_frame:
     lda video_bg_color
     sta colubk
 
+    jsr camera_transform_player
     jsr player_set_position
     jsr playfield_begin_frame
     jsr player_begin_frame
@@ -260,12 +261,15 @@ video_vblank_loop:
 ; visible area
 ; ========================================
 
-    lda #video_visible_rows
-    sta video_rows_remaining
+    lda #(video_visible_rows/2)
+    sta video_rows_pair_remaining
 
 ; start preparing the second map row
 
-    ldy #room_00_stride
+    lda #room_00_stride
+    clc
+    adc playfield_first_row_offset
+    tay
 
 ; render buffer A and prepare buffer B
 
@@ -273,15 +277,13 @@ video_draw_buffer_a:
 
     draw_row playfield_buffer_a,playfield_buffer_b
 
-    dec video_rows_remaining
-
     ; wrap the map offset before the last row
     ; prepare the first row for the next frame
 
-    cpy #(room_00_height*room_00_stride)
+    cpy playfield_end_row_offset
     bne video_draw_buffer_b
 
-    ldy #0
+    ldy playfield_first_row_offset
 
 ; render buffer B and prepare buffer A
 
@@ -289,7 +291,7 @@ video_draw_buffer_b:
 
     draw_row playfield_buffer_b,playfield_buffer_a
 
-    dec video_rows_remaining
+    dec video_rows_pair_remaining
     beq video_visible_end
 
     jmp video_draw_buffer_a

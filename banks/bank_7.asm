@@ -11,6 +11,7 @@
     include "engine/room_collision.asm"
     include "engine/collisions.asm"
     include "engine/physics.asm"
+    include "engine/camera.asm"
 
     include "rooms/rooms.asm"
     include "rooms/room_00.asm"
@@ -54,8 +55,12 @@ reset:
 
     lda #MUSIC_ACTION
     jsr music_select
-    
+
     jsr player_init
+    jsr camera_init
+    ldx #0
+    ldy #10
+    jsr camera_set_position
     jsr playfield_init
     jsr input_init
 

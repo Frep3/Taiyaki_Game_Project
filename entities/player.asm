@@ -8,6 +8,8 @@ player_x        = $82
 player_y        = $83
 player_bottom   = $84
 player_graphics = $85
+player_x_screen = $c2
+player_y_screen = $c3
 
 ; player rendering pointers
 ; two bytes per pointer
@@ -84,7 +86,7 @@ player_begin_frame:
 
     lda #191
     sec
-    sbc player_y
+    sbc player_y_screen
     bcc player_prepare_hidden
 
 ; calculate sprite phase
@@ -172,7 +174,7 @@ player_pointer_store:
 
 player_set_position:
 
-    lda player_x
+    lda player_x_screen
     sec
     sta wsync
 

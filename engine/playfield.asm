@@ -13,6 +13,9 @@ playfield_buffer_b = playfield_buffer_a+6
 
 ; buffer A register offsets
 
+playfield_first_row_offset = $c4
+playfield_scrow_phase      = $c5
+playfield_end_row_offset   = $c6
 playfield_left_pf0  = playfield_buffer_a
 playfield_left_pf1  = playfield_buffer_a+1
 playfield_left_pf2  = playfield_buffer_a+2
@@ -43,12 +46,44 @@ playfield_init:
     sta ctrlpf
 
 ; prepare the first map row
+    jsr playfield_prepare_view
 
-    ldy #0
+    ldy playfield_first_row_offset
     jsr playfield_prepare_row
 
     rts
 
+; align image
+playfield_prepare_view:
+; calculate the position
+    lda #camera_max_y
+    sec
+    sbc camera_y
+; calculate starting tile offset
+    tax
+    and #%00000111
+    sta playfield_scrow_phase
+; calculate first tile
+    txa
+
+    lsr
+    lsr
+    lsr
+
+    sta playfield_first_row_offset
+
+    asl
+    asl
+
+    clc
+    adc playfield_first_row_offset
+
+    sta playfield_first_row_offset
+; calculate offset of the end
+    clc
+    adc #120
+    sta playfield_end_row_offset
+    rts
 ; ========================================
 ; frame initialization
 ; ========================================
@@ -86,6 +121,7 @@ playfield_set_room:
 ; A, X, Y and processor flags.
 ;
 ; Run outside the visible kernel.
+
 
 playfield_prepare_row:
 
