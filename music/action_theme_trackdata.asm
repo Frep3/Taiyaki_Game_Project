@@ -24,43 +24,43 @@
 ; TIATracker melodic and percussion instruments, patterns and sequencer
 ; data.
 ; =====================================================================
-tt_TrackDataStart:
+action_tt_TrackDataStart:
 
 ; =====================================================================
-; Melodic instrument definitions (up to 7). tt_envelope_index_c0/1 hold
+; Melodic instrument definitions (up to 7). action_tt_envelope_index_c0/1 hold
 ; the index values into these tables for the current instruments played
 ; in channel 0 and 1.
 ; 
 ; Each instrument is defined by:
-; - tt_InsCtrlTable: the AUDC value
-; - tt_InsADIndexes: the index of the start of the ADSR envelope as
-;       defined in tt_InsFreqVolTable
-; - tt_InsSustainIndexes: the index of the start of the Sustain phase
+; - action_tt_InsCtrlTable: the AUDC value
+; - action_tt_InsADIndexes: the index of the start of the ADSR envelope as
+;       defined in action_tt_InsFreqVolTable
+; - action_tt_InsSustainIndexes: the index of the start of the Sustain phase
 ;       of the envelope
-; - tt_InsReleaseIndexes: the index of the start of the Release phase
-; - tt_InsFreqVolTable: The AUDF frequency and AUDV volume values of
+; - action_tt_InsReleaseIndexes: the index of the start of the Release phase
+; - action_tt_InsFreqVolTable: The AUDF frequency and AUDV volume values of
 ;       the envelope
 ; =====================================================================
 
 ; Instrument master CTRL values
-tt_InsCtrlTable:
+action_tt_InsCtrlTable:
         dc.b $04, $0c, $01
 
 
 ; Instrument Attack/Decay start indexes into ADSR tables.
-tt_InsADIndexes:
+action_tt_InsADIndexes:
         dc.b $00, $00, $0d
 
 
 ; Instrument Sustain start indexes into ADSR tables
-tt_InsSustainIndexes:
+action_tt_InsSustainIndexes:
         dc.b $09, $09, $10
 
 
 ; Instrument Release start indexes into ADSR tables
 ; Caution: Values are stored with an implicit -1 modifier! To get the
 ; real index, add 1.
-tt_InsReleaseIndexes:
+action_tt_InsReleaseIndexes:
         dc.b $0a, $0a, $11
 
 
@@ -72,7 +72,7 @@ tt_InsReleaseIndexes:
 ; Between sustain and release is one byte that is not used and
 ; can be any value.
 ; The end of the release phase is encoded by a 0.
-tt_InsFreqVolTable:
+action_tt_InsFreqVolTable:
 ; 0+1: ---
         dc.b $86, $86, $86, $86, $86, $86, $86, $86
         dc.b $86, $86, $00, $86, $00
@@ -85,17 +85,17 @@ tt_InsFreqVolTable:
 ; Percussion instrument definitions (up to 15)
 ;
 ; Each percussion instrument is defined by:
-; - tt_PercIndexes: The index of the first percussion frame as defined
-;       in tt_PercFreqTable and tt_PercCtrlVolTable
-; - tt_PercFreqTable: The AUDF frequency value
-; - tt_PercCtrlVolTable: The AUDV volume and AUDC values
+; - action_tt_PercIndexes: The index of the first percussion frame as defined
+;       in action_tt_PercFreqTable and action_tt_PercCtrlVolTable
+; - action_tt_PercFreqTable: The AUDF frequency value
+; - action_tt_PercCtrlVolTable: The AUDV volume and AUDC values
 ; =====================================================================
 
 ; Indexes into percussion definitions signifying the first frame for
-; each percussion in tt_PercFreqTable.
+; each percussion in action_tt_PercFreqTable.
 ; Caution: Values are stored with an implicit +1 modifier! To get the
 ; real index, subtract 1.
-tt_PercIndexes:
+action_tt_PercIndexes:
         dc.b $01
 
 
@@ -103,8 +103,8 @@ tt_PercIndexes:
 ; If the second to last value is negative (>=128), it means it's an
 ; "overlay" percussion, i.e. the player fetches the next instrument note
 ; immediately and starts it in the sustain phase next frame. (Needs
-; TT_USE_OVERLAY)
-tt_PercFreqTable:
+; ACTION_TT_USE_OVERLAY)
+action_tt_PercFreqTable:
 ; 0: kick_a
         dc.b $05, $0b, $93, $00
 
@@ -113,7 +113,7 @@ tt_PercFreqTable:
 ; - Bits 7..4: AUDC value
 ; - Bits 3..0: AUDV value
 ; 0 means end of percussion data.
-tt_PercCtrlVolTable:
+action_tt_PercCtrlVolTable:
 ; 0: kick_a
         dc.b $6a, $6a, $6a, $00
 
@@ -122,22 +122,22 @@ tt_PercCtrlVolTable:
 ; =====================================================================
 ; Track definition
 ; The track is defined by:
-; - tt_PatternX (X=0, 1, ...): Pattern definitions
-; - tt_PatternPtrLo/Hi: Pointers to the tt_PatternX tables, serving
+; - action_tt_PatternX (X=0, 1, ...): Pattern definitions
+; - action_tt_PatternPtrLo/Hi: Pointers to the action_tt_PatternX tables, serving
 ;       as index values
-; - tt_SequenceTable: The order in which the patterns should be played,
-;       i.e. indexes into tt_PatternPtrLo/Hi. Contains the sequences
+; - action_tt_SequenceTable: The order in which the patterns should be played,
+;       i.e. indexes into action_tt_PatternPtrLo/Hi. Contains the sequences
 ;       for all channels and sub-tracks. The variables
-;       tt_cur_pat_index_c0/1 hold an index into tt_SequenceTable for
+;       action_tt_cur_pat_index_c0/1 hold an index into action_tt_SequenceTable for
 ;       each channel.
 ;
-; So tt_SequenceTable holds indexes into tt_PatternPtrLo/Hi, which
-; in turn point to pattern definitions (tt_PatternX) in which the notes
+; So action_tt_SequenceTable holds indexes into action_tt_PatternPtrLo/Hi, which
+; in turn point to pattern definitions (action_tt_PatternX) in which the notes
 ; to play are specified.
 ; =====================================================================
 
 ; ---------------------------------------------------------------------
-; Pattern definitions, one table per pattern. tt_cur_note_index_c0/1
+; Pattern definitions, one table per pattern. action_tt_cur_note_index_c0/1
 ; hold the index values into these tables for the current pattern
 ; played in channel 0 and 1.
 ;
@@ -146,7 +146,7 @@ tt_PercCtrlVolTable:
 ; - Pause: Put melodic instrument into release. Must only follow a
 ;       melodic instrument.
 ; - Hold: Continue to play last note (or silence). Default "empty" note.
-; - Slide (needs TT_USE_SLIDE): Adjust frequency of last melodic note
+; - Slide (needs ACTION_TT_USE_SLIDE): Adjust frequency of last melodic note
 ;       by -7..+7 and keep playing it
 ; - Play new note with melodic instrument
 ; - Play new note with percussion instrument
@@ -157,7 +157,7 @@ tt_PercCtrlVolTable:
 ;       and frequency in bits 4..0. If bits 7..5 are 0, bits 4..0 are
 ;       defined as:
 ;       - 0: End of pattern
-;       - [1..15]: Slide -7..+7 (needs TT_USE_SLIDE)
+;       - [1..15]: Slide -7..+7 (needs ACTION_TT_USE_SLIDE)
 ;       - 8: Hold
 ;       - 16: Pause
 ;       - [17..31]: Play percussion instrument 1..15
@@ -165,13 +165,13 @@ tt_PercCtrlVolTable:
 ; The tracker must ensure that a pause only follows a melodic
 ; instrument or a hold/slide.
 ; ---------------------------------------------------------------------
-TT_FREQ_MASK    = %00011111
-TT_INS_HOLD     = 8
-TT_INS_PAUSE    = 16
-TT_FIRST_PERC   = 17
+ACTION_TT_FREQ_MASK    = %00011111
+ACTION_TT_INS_HOLD     = 8
+ACTION_TT_INS_PAUSE    = 16
+ACTION_TT_FIRST_PERC   = 17
 
 ; New pattern
-tt_pattern0:
+action_tt_pattern0:
         dc.b $51, $08, $4e, $08, $4b, $08, $4e, $08
         dc.b $51, $08, $4e, $08, $4b, $4e, $51, $08
         dc.b $51, $08, $4c, $08, $4a, $08, $4c, $08
@@ -183,7 +183,7 @@ tt_pattern0:
         dc.b $00
 
 ; New pattern
-tt_pattern1:
+action_tt_pattern1:
         dc.b $11, $08, $6d, $08, $10, $08, $72, $08
         dc.b $11, $08, $6d, $08, $10, $08, $72, $08
         dc.b $11, $08, $6d, $08, $10, $08, $08, $08
@@ -197,13 +197,13 @@ tt_pattern1:
 
 
 
-; Individual pattern speeds (needs TT_GLOBAL_SPEED = 0).
+; Individual pattern speeds (needs ACTION_TT_GLOBAL_SPEED = 0).
 ; Each byte encodes the speed of one pattern in the order
-; of the tt_PatternPtr tables below.
-; If TT_USE_FUNKTEMPO is 1, then the low nibble encodes
+; of the action_tt_PatternPtr tables below.
+; If ACTION_TT_USE_FUNKTEMPO is 1, then the low nibble encodes
 ; the even speed and the high nibble the odd speed.
-    IF TT_GLOBAL_SPEED = 0
-tt_PatternSpeeds:
+    IF ACTION_TT_GLOBAL_SPEED = 0
+action_tt_PatternSpeeds:
 %%PATTERNSPEEDS%%
     ENDIF
 
@@ -211,23 +211,23 @@ tt_PatternSpeeds:
 ; ---------------------------------------------------------------------
 ; Pattern pointers look-up table.
 ; ---------------------------------------------------------------------
-tt_PatternPtrLo:
-        dc.b <tt_pattern0, <tt_pattern1
-tt_PatternPtrHi:
-        dc.b >tt_pattern0, >tt_pattern1        
+action_tt_PatternPtrLo:
+        dc.b <action_tt_pattern0, <action_tt_pattern1
+action_tt_PatternPtrHi:
+        dc.b >action_tt_pattern0, >action_tt_pattern1        
 
 
 ; ---------------------------------------------------------------------
 ; Pattern sequence table. Each byte is an index into the
-; tt_PatternPtrLo/Hi tables where the pointers to the pattern
+; action_tt_PatternPtrLo/Hi tables where the pointers to the pattern
 ; definitions can be found. When a pattern has been played completely,
 ; the next byte from this table is used to get the address of the next
-; pattern to play. tt_cur_pat_index_c0/1 hold the current index values
+; pattern to play. action_tt_cur_pat_index_c0/1 hold the current index values
 ; into this table for channels 0 and 1.
-; If TT_USE_GOTO is used, a value >=128 denotes a goto to the pattern
+; If ACTION_TT_USE_GOTO is used, a value >=128 denotes a goto to the pattern
 ; number encoded in bits 6..0 (i.e. value AND %01111111).
 ; ---------------------------------------------------------------------
-tt_SequenceTable:
+action_tt_SequenceTable:
         ; ---------- Channel 0 ----------
         dc.b $00, $80
 
@@ -236,4 +236,4 @@ tt_SequenceTable:
         dc.b $01, $82
 
 
-        echo "Track size: ", *-tt_TrackDataStart
+        echo "Track size: ", *-action_tt_TrackDataStart

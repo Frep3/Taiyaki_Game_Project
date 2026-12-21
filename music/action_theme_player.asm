@@ -23,7 +23,7 @@
 ; =====================================================================
 ; TIATracker Player
 ; =====================================================================
-tt_PlayerStart:
+action_tt_PlayerStart:
 
 ; PLANNED PLAYER VARIANTS:
 ; - RAM, speed, player ROM: c0/c1 patterns have same length
@@ -31,62 +31,62 @@ tt_PlayerStart:
 ;       into one and use lsr/asl to unpack them, allowing only ranges of
 ;       16/16 or 32/8 for them, depending on number of patterns, max
 ;       pattern size and max ADSR size
-; - ROM: Check if tt_SequenceTable can hold ptrs directly without indexing
-;       tt_PatternPtrLo/Hi. Can be smaller if not many patterns get repeated
+; - ROM: Check if action_tt_SequenceTable can hold ptrs directly without indexing
+;       action_tt_PatternPtrLo/Hi. Can be smaller if not many patterns get repeated
 ;       (saves table and decode routine)
-; - Speed: Inline tt_CalcInsIndex
+; - Speed: Inline action_tt_CalcInsIndex
 ; - Speed: Store ptr to current note in RAM instead of reconstructing it?
 ;       Might also save the need for cur_note_index
 
 
 ; ---------------------------------------------------------------------
 ; Helper macro: Retrieves current note. May advance pattern if needed.
-; Becomes a subroutine if TT_USE_OVERLAY is used.
+; Becomes a subroutine if ACTION_TT_USE_OVERLAY is used.
 ; ---------------------------------------------------------------------
-    MAC TT_FETCH_CURRENT_NOTE
+    MAC ACTION_TT_FETCH_CURRENT_NOTE
         ; construct ptr to pattern
 .constructPatPtr:
-        ldy tt_cur_pat_index_c0,x       ; get current pattern (index into tt_SequenceTable)
-        lda tt_SequenceTable,y
-    IF TT_USE_GOTO = 1
+        ldy action_tt_cur_pat_index_c0,x       ; get current pattern (index into action_tt_SequenceTable)
+        lda action_tt_SequenceTable,y
+    IF ACTION_TT_USE_GOTO = 1
         bpl .noPatternGoto
         and #%01111111                  ; mask out goto bit to get pattern number
-        sta tt_cur_pat_index_c0,x       ; store goto'ed pattern index
+        sta action_tt_cur_pat_index_c0,x       ; store goto'ed pattern index
         bpl .constructPatPtr            ; unconditional
 .noPatternGoto:
     ENDIF
         tay
-        lda tt_PatternPtrLo,y
-        sta tt_ptr
-        lda tt_PatternPtrHi,y
-        sta tt_ptr+1
+        lda action_tt_PatternPtrLo,y
+        sta action_tt_ptr
+        lda action_tt_PatternPtrHi,y
+        sta action_tt_ptr+1
         ; get new note
-    IF TT_USE_OVERLAY = 0
-        ldy tt_cur_note_index_c0,x
+    IF ACTION_TT_USE_OVERLAY = 0
+        ldy action_tt_cur_note_index_c0,x
     ELSE
         ; If the V flag is set and if the new note is an instrument,
         ; it means it got pre-fetched by an overlay percussion, it has
         ; to remain in sustain.
         clv
         ; check if note had been pre-fetched by overlay perc already
-        lda tt_cur_note_index_c0,x
+        lda action_tt_cur_note_index_c0,x
         bpl .notPrefetched
         ; If so, remove flag
         and #%01111111
-        sta tt_cur_note_index_c0,x
+        sta action_tt_cur_note_index_c0,x
         ; Set V flag for later
-        bit tt_Bit6Set
+        bit action_tt_Bit6Set
 .notPrefetched:
         tay
     ENDIF
-        lda (tt_ptr),y
+        lda (action_tt_ptr),y
         ; pre-process new note
         ; 7..5: instrument (1..7), 4..0 (0..31): frequency
         ; 0/0: End of pattern
         bne .noEndOfPattern
         ; End of pattern: Advance to next pattern
-        sta tt_cur_note_index_c0,x      ; a is 0
-        inc tt_cur_pat_index_c0,x
+        sta action_tt_cur_note_index_c0,x      ; a is 0
+        inc action_tt_cur_pat_index_c0,x
         bne .constructPatPtr            ; unconditional
 .noEndOfPattern:
     ENDM
@@ -95,24 +95,24 @@ tt_PlayerStart:
 ; ---------------------------------------------------------------------
 ; Music player entry. Call once per frame.
 ; ---------------------------------------------------------------------
-tt_Player SUBROUTINE
+action_tt_Player SUBROUTINE
         ; ==================== Sequencer ====================
         ; Decrease speed timer
-        dec tt_timer
+        dec action_tt_timer
         bpl .noNewNote
 
         ; Timer ran out: Do sequencer
         ; Advance to next note
         ldx #1                          ; 2 channels
 .advanceLoop:
-    IF TT_USE_OVERLAY = 1
-        jsr tt_FetchNote
+    IF ACTION_TT_USE_OVERLAY = 1
+        jsr action_tt_FetchNote
     ELSE
-        TT_FETCH_CURRENT_NOTE
+        ACTION_TT_FETCH_CURRENT_NOTE
     ENDIF
         ; Parse new note from pattern
-        cmp #TT_INS_PAUSE
-    IF TT_USE_SLIDE = 0
+        cmp #ACTION_TT_INS_PAUSE
+    IF ACTION_TT_USE_SLIDE = 0
         bcc .finishedNewNote
         bne .newNote
     ELSE
@@ -124,10 +124,10 @@ tt_Player SUBROUTINE
         ; composer/tracker has to make sure that no unwanted
         ; under/overflow happens.
         ; Note: f = f + (8-(16-x)) = x + f - 8
-        adc tt_cur_ins_c0,x             ; carry is clear after cmp
+        adc action_tt_cur_ins_c0,x             ; carry is clear after cmp
         sec
         sbc #8
-        sta tt_cur_ins_c0,x
+        sta action_tt_cur_ins_c0,x
         bcs .finishedNewNote            ; unconditional, since legally no underflow can happen (ins>0 or HOLD for ins=0)
     ENDIF
 
@@ -136,9 +136,9 @@ tt_Player SUBROUTINE
         ; Get release index for current instrument. Since a pause can
         ; only follow an instrument, we don't need to handle percussion
         ; or commands.
-        lda tt_cur_ins_c0,x
-        jsr tt_CalcInsIndex
-        lda tt_InsReleaseIndexes-1,y    ; -1 b/c instruments start at #1
+        lda action_tt_cur_ins_c0,x
+        jsr action_tt_CalcInsIndex
+        lda action_tt_InsReleaseIndexes-1,y    ; -1 b/c instruments start at #1
         ; Put it into release. Skip junk byte so index no longer indicates
         ; sustain phase.
         clc
@@ -147,65 +147,65 @@ tt_Player SUBROUTINE
 
 ; ---------------------------------------------------------------------
 ; Helper subroutine to minimize ROM footprint. Will be inlined if
-; TT_USE_OVERLAY is not used.
+; ACTION_TT_USE_OVERLAY is not used.
 ; Interleaved here so player can be inlined.
 ; ---------------------------------------------------------------------
-    IF TT_USE_OVERLAY = 1
-tt_FetchNote:
-        TT_FETCH_CURRENT_NOTE
+    IF ACTION_TT_USE_OVERLAY = 1
+action_tt_FetchNote:
+        ACTION_TT_FETCH_CURRENT_NOTE
         rts
     ENDIF
 
 
         ; --- start instrument or percussion ---
 .newNote:
-        sta tt_cur_ins_c0,x             ; set new instrument
+        sta action_tt_cur_ins_c0,x             ; set new instrument
         ; Instrument or percussion?
-        cmp #TT_FREQ_MASK+1
+        cmp #ACTION_TT_FREQ_MASK+1
         bcs .startInstrument
 
         ; --- start percussion ---
         ; Get index of envelope
         tay
-        ; -TT_FIRST_PERC because percussion start with TT_FIRST_PERC
-        lda tt_PercIndexes-TT_FIRST_PERC,y
+        ; -ACTION_TT_FIRST_PERC because percussion start with ACTION_TT_FIRST_PERC
+        lda action_tt_PercIndexes-ACTION_TT_FIRST_PERC,y
         bne .storeADIndex               ; unconditional, since index values are >0
 
         ; --- start instrument ---
 .startInstrument:
-    IF TT_USE_OVERLAY = 1
+    IF ACTION_TT_USE_OVERLAY = 1
         ; If V flag is set, this note had been pre-fetched. That means
         ; it should remain in sustain.
         bvs .finishedNewNote
     ENDIF
         ; Put note into attack/decay
-        jsr tt_CalcInsIndex
-        lda tt_InsADIndexes-1,y         ; -1 because instruments start at #1
+        jsr action_tt_CalcInsIndex
+        lda action_tt_InsADIndexes-1,y         ; -1 because instruments start at #1
 .storeADIndex:
-        sta tt_envelope_index_c0,x
+        sta action_tt_envelope_index_c0,x
 
         ; --- Finished parsing new note ---
 .finishedNewNote:
         ; increase note index into pattern
-        inc tt_cur_note_index_c0,x
+        inc action_tt_cur_note_index_c0,x
         ; loop over channels
 .sequencerNextChannel:
         dex
         bpl .advanceLoop
 
         ; Reset timer value
-    IF TT_GLOBAL_SPEED = 0
+    IF ACTION_TT_GLOBAL_SPEED = 0
         ; Get timer value for current pattern in channel 0
-        ldx tt_cur_pat_index_c0         ; get current pattern (index into tt_SequenceTable)
-        ldy tt_SequenceTable,x          ; Current pattern index now in y
-      IF TT_USE_FUNKTEMPO = 0
-        lda tt_PatternSpeeds,y
-        sta tt_timer
+        ldx action_tt_cur_pat_index_c0         ; get current pattern (index into action_tt_SequenceTable)
+        ldy action_tt_SequenceTable,x          ; Current pattern index now in y
+      IF ACTION_TT_USE_FUNKTEMPO = 0
+        lda action_tt_PatternSpeeds,y
+        sta action_tt_timer
       ELSE
         ; Test for odd/even frame
-        lda tt_cur_note_index_c0
+        lda action_tt_cur_note_index_c0
         lsr
-        lda tt_PatternSpeeds,y          ; does not affect carry flag
+        lda action_tt_PatternSpeeds,y          ; does not affect carry flag
         bcc .evenFrame
         and #$0f                        ; does not affect carry flag
         bcs .storeFunkTempo
@@ -215,21 +215,21 @@ tt_FetchNote:
         lsr
         lsr
 .storeFunkTempo:
-        sta tt_timer
-      ENDIF   ; TT_USE_FUNKTEMPO = 0
+        sta action_tt_timer
+      ENDIF   ; ACTION_TT_USE_FUNKTEMPO = 0
 
     ELSE
         ; Global tempo
-        ldx #TT_SPEED-1
-      IF TT_USE_FUNKTEMPO = 1
-        lda tt_cur_note_index_c0
+        ldx #ACTION_TT_SPEED-1
+      IF ACTION_TT_USE_FUNKTEMPO = 1
+        lda action_tt_cur_note_index_c0
         lsr
         bcc .noOddFrame
-        ldx #TT_ODD_SPEED-1
+        ldx #ACTION_TT_ODD_SPEED-1
 .noOddFrame:
-      ENDIF   ; TT_USE_FUNKTEMPO = 1
-        stx tt_timer
-    ENDIF   ; TT_GLOBAL_SPEED = 0
+      ENDIF   ; ACTION_TT_USE_FUNKTEMPO = 1
+        stx action_tt_timer
+    ENDIF   ; ACTION_TT_GLOBAL_SPEED = 0
 
         ; No new note to process
 .noNewNote:
@@ -238,20 +238,20 @@ tt_FetchNote:
         ldx #1                          ; 2 channels
 .updateLoop:
         ; Percussion or melodic instrument?
-        lda tt_cur_ins_c0,x
-    IF TT_STARTS_WITH_NOTES = 0
+        lda action_tt_cur_ins_c0,x
+    IF ACTION_TT_STARTS_WITH_NOTES = 0
         ; This branch can be removed if track starts with a note in each channel
         beq .afterAudioUpdate
     ENDIF
-        cmp #TT_FREQ_MASK+1
+        cmp #ACTION_TT_FREQ_MASK+1
         bcs .instrument                 ; Melodic instrument
 
         ; --- Percussion: Get envelope index ---
-        ldy tt_envelope_index_c0,x
+        ldy action_tt_envelope_index_c0,x
         ; Set AUDC and AUDV value from envelope
-        lda tt_PercCtrlVolTable-1,y     ; -1 because values are stored +1
+        lda action_tt_PercCtrlVolTable-1,y     ; -1 because values are stored +1
         beq .endOfPercussion            ; 0 means end of percussion data
-        inc tt_envelope_index_c0,x      ; if end not reached: advance index
+        inc action_tt_envelope_index_c0,x      ; if end not reached: advance index
 .endOfPercussion:
         jsr music_write_volume
         lsr
@@ -260,25 +260,25 @@ tt_FetchNote:
         lsr
         sta AUDC0,x
         ; Set AUDF
-        lda tt_PercFreqTable-1,y        ; -1 because values are stored +1
+        lda action_tt_PercFreqTable-1,y        ; -1 because values are stored +1
         ; Bit 7 (overlay) might be set, but is unused in AUDF
         sta AUDF0,x
-    IF TT_USE_OVERLAY = 1
+    IF ACTION_TT_USE_OVERLAY = 1
         bpl .afterAudioUpdate
         ; Overlay percussion: Fetch next note out of order
-        jsr tt_FetchNote
+        jsr action_tt_FetchNote
         ; Only do something if it's a melodic instrument
-        cmp #TT_FREQ_MASK+1
+        cmp #ACTION_TT_FREQ_MASK+1
         bcc .afterAudioUpdate
         ; Instrument: Put into sustain
-        sta tt_cur_ins_c0,x             ; set new instrument
-        jsr tt_CalcInsIndex
-        lda tt_InsSustainIndexes-1,y    ; -1 because instruments start at #1
-        sta tt_envelope_index_c0,x
+        sta action_tt_cur_ins_c0,x             ; set new instrument
+        jsr action_tt_CalcInsIndex
+        lda action_tt_InsSustainIndexes-1,y    ; -1 because instruments start at #1
+        sta action_tt_envelope_index_c0,x
         ; Set prefetch flag. asl-sec-ror is smaller than lda-ora #128-sta
-        asl tt_cur_note_index_c0,x
+        asl action_tt_cur_note_index_c0,x
         sec
-        ror tt_cur_note_index_c0,x
+        ror action_tt_cur_note_index_c0,x
         bmi .afterAudioUpdate           ; unconditional
     ELSE
         jmp .afterAudioUpdate
@@ -289,7 +289,7 @@ tt_FetchNote:
 ; Helper subroutine to minimize ROM footprint.
 ; Interleaved here so player routine can be inlined.
 ; ---------------------------------------------------------------------
-tt_CalcInsIndex:
+action_tt_CalcInsIndex:
         ; move upper 3 bits to lower 3
         lsr
         lsr
@@ -297,31 +297,31 @@ tt_CalcInsIndex:
         lsr
         lsr
         tay
-tt_Bit6Set:     ; This opcode has bit #6 set, for use with bit instruction
+action_tt_Bit6Set:     ; This opcode has bit #6 set, for use with bit instruction
         rts
 
 
 .instrument:
         ; --- Melodic instrument ---
         ; Compute index into ADSR indexes and master Ctrl tables
-        jsr tt_CalcInsIndex
+        jsr action_tt_CalcInsIndex
         ; Set AUDC with master value for this instrument, while we are at it
-        lda tt_InsCtrlTable-1,y ; -1 because instruments start with #1
+        lda action_tt_InsCtrlTable-1,y ; -1 because instruments start with #1
         sta AUDC0,x
         ; advance ADSR counter and compare to end of Sustain
-        lda tt_envelope_index_c0,x
-        cmp tt_InsReleaseIndexes-1,y    ; -1 because instruments start with #1
+        lda action_tt_envelope_index_c0,x
+        cmp action_tt_InsReleaseIndexes-1,y    ; -1 because instruments start with #1
         bne .noEndOfSustain
         ; End of sustain: Go back to start of sustain
-        lda tt_InsSustainIndexes-1,y    ; -1 because instruments start with #1
+        lda action_tt_InsSustainIndexes-1,y    ; -1 because instruments start with #1
 .noEndOfSustain:
         tay
         ; Set volume from envelope
-        lda tt_InsFreqVolTable,y
+        lda action_tt_InsFreqVolTable,y
         beq .endOfEnvelope              ; 0 means end of release has been reached:
         iny                             ; advance index otherwise
 .endOfEnvelope:
-        sty tt_envelope_index_c0,x
+        sty action_tt_envelope_index_c0,x
         sta AUDV0,x
         ; Now adjust frequency with ADSR value from envelope
         lsr
@@ -329,7 +329,7 @@ tt_Bit6Set:     ; This opcode has bit #6 set, for use with bit instruction
         lsr
         lsr
         clc
-        adc tt_cur_ins_c0,x
+        adc action_tt_cur_ins_c0,x
         sec
         sbc #8
         sta AUDF0,x
@@ -339,4 +339,4 @@ tt_Bit6Set:     ; This opcode has bit #6 set, for use with bit instruction
         dex
         bpl .updateLoop
 
-        echo "Music player size: ", *-tt_PlayerStart
+        echo "Music player size: ", *-action_tt_PlayerStart
