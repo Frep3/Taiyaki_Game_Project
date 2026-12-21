@@ -11,7 +11,7 @@
     seg.u music_ram
     org $A6
 
-    include "music/title_variables.asm"
+    include "music/action_theme_variables.asm"
 
 sfx_pos:
     ds 1

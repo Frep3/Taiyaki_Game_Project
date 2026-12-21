@@ -28,6 +28,10 @@ physics_init:
 ; ========================================
 
 physics_update:
+
+    lda player_grounded
+    pha
+
     lda #0
     sta player_grounded
 
@@ -113,5 +117,18 @@ physics_sync_bottom:
     sec
     sbc #PLAYER_HEIGHT
     sta player_bottom
+
+; detect landing event
+
+    pla
+    bne physics_done
+
+    lda player_grounded
+    beq physics_done
+
+    lda #SFX_LANDING
+    jsr play_sfx
+
+physics_done:
 
     rts

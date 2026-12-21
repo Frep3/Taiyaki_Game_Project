@@ -3,7 +3,7 @@
 ; ========================================
 
 PLAYER_WIDTH      = 8
-PLAYER_JUMP_SPEED = 8
+PLAYER_JUMP_SPEED = 10
 PLAYER_MOVE_SPEED = 2
 PLAYER_X_MIN      = 0
 PLAYER_X_MAX      = ROOM_PIXEL_WIDTH-PLAYER_WIDTH
