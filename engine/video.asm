@@ -275,49 +275,49 @@ video_draw_buffer_a:
 
     dec video_rows_remaining
 
-; wrap the map offset before the last row
-; prepare the first row for the next frame
+    ; wrap the map offset before the last row
+    ; prepare the first row for the next frame
 
     cpy #(room_00_height*room_00_stride)
     bne video_draw_buffer_b
 
     ldy #0
 
-    ; render buffer B and prepare buffer A
+; render buffer B and prepare buffer A
 
-    video_draw_buffer_b:
+video_draw_buffer_b:
 
-        draw_row playfield_buffer_b,playfield_buffer_a
+    draw_row playfield_buffer_b,playfield_buffer_a
 
-        dec video_rows_remaining
-        beq video_visible_end
+    dec video_rows_remaining
+    beq video_visible_end
 
-        jmp video_draw_buffer_a
+    jmp video_draw_buffer_a
 
-    ; ========================================
-    ; overscan
-    ; ========================================
+; ========================================
+; overscan
+; ========================================
 
-    video_visible_end:
+video_visible_end:
 
-        sta wsync
+    sta wsync
 
-        lda #$02
-        sta vblank
+    lda #$02
+    sta vblank
 
-    ; update music
+; update music
 
-        jsr music_play
+    jsr music_play
 
-    ; overscan synchronization
+; overscan synchronization
 
-        ldx #video_overscan_lines
+    ldx #video_overscan_lines
 
-    video_overscan_loop:
+video_overscan_loop:
 
-        sta wsync
+    sta wsync
 
-        dex
-        bne video_overscan_loop
+    dex
+    bne video_overscan_loop
 
-        rts
+    rts

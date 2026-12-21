@@ -2,7 +2,7 @@
     include "music/vcs.h"
 
     seg.u music_ram
-    org $90
+    org $A6
     include "music/title_variables.asm"
 
     seg code
