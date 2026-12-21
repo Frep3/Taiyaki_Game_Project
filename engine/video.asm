@@ -11,7 +11,7 @@ video_rows_remaining = $92
 
 video_visible_rows   = 24
 video_vblank_lines   = 26
-video_overscan_lines = 30
+video_overscan_ticks = 34
 
 ; ========================================
 ; playfield rendering macros
@@ -305,13 +305,26 @@ video_visible_end:
     lda #$02
     sta vblank
 
-; update music
+; start overscan timer
+
+    lda #video_overscan_ticks
+    sta TIM64T
+
+; automatically switches to bank 0
+; and returns to bank 7
 
     jsr music_play
 
 ; overscan synchronization
 
-    ldx #video_overscan_lines
+video_overscan_wait:
+
+    lda INTIM
+    bne video_overscan_wait
+
+    sta wsync
+
+    rts
 
 video_overscan_loop:
 

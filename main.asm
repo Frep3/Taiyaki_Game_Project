@@ -3,51 +3,48 @@
 ; harware definition
 
     include "hardware/tia.inc"
+    include "music/vcs.h"
+    include "engine/banking.asm"
 
-; ROM entry point
+; shared RIOT RAM
 
-    org $f000
+    seg.u music_ram
+    org $A6
 
-; engine
+    include "music/title_variables.asm"
 
-    include "engine/video.asm"
-    include "engine/playfield.asm"
+sfx_pos:
+    ds 1
 
-; rooms
+; bank 0 - audio
+    include "banks/bank_0.asm"
 
-    include "rooms/rooms.asm"
-    include "rooms/room_00.asm"
+; reserved banks
 
-; entities
+    seg bank1
+    bank_begin 1
+    bank_end 1
 
-    include "entities/player.asm"
-    include "music/music.asm"
+    seg bank2
+    bank_begin 2
+    bank_end 2
 
+    seg bank3
+    bank_begin 3
+    bank_end 3
 
+    seg bank4
+    bank_begin 4
+    bank_end 4
 
-reset:
-    sei
-    cld
+    seg bank5
+    bank_begin 5
+    bank_end 5
 
-    ldx #$ff
-    txs
+    seg bank6
+    bank_begin 6
+    bank_end 6
 
-    jsr video_init
-    jsr music_init
-    jsr player_init
-    jsr playfield_init
-    lda #0
-    jsr playfield_set_room
-    lda #$46
-    jsr video_set_background
+; bank 7 - engine
 
-main_loop:
-
-; make image
-    jsr video_draw_frame
-    jmp main_loop
-
-    org $fffa
-    dc.w reset
-    dc.w reset
-    dc.w reset
+    include "banks/bank_7.asm"

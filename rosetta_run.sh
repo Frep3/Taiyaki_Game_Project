@@ -14,4 +14,5 @@ exec ./vendor/Rosetta-6502/main \
     --listing "$LISTING" \
     --video \
     --monitor \
+    --mapper f4 \
     --watch
