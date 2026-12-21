@@ -6,6 +6,7 @@ BANK_ENGINE     = $FFFB ; bank 7
 ; fixed entry points
 
 music_init      = $FF00
+music_select    = music_init
 music_play      = $FF0A
 bank_reset      = $FFE0
 
