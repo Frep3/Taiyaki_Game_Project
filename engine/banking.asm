@@ -59,6 +59,11 @@ bank_reset      = $FFE0
 
 ; common reset entry
 
+; audio gateways
+
+    audio_gateway {1},music_init_impl
+    audio_gateway {1},music_play_impl
+
     ds bank_reset-*, $FF
 
     bit BANK_ENGINE
