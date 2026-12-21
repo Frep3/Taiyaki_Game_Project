@@ -1,20 +1,93 @@
-; ======================================
+; ========================================
 ; playfield module
-; ======================================
+; ========================================
 
 ; playfield attributes
 
 playfield_room = $81
-playfield_left_pf0 = $86
-playfield_left_pf1 = $87
-playfield_left_pf2 = $88
-playfield_right_pf0 = $89
-playfield_right_pf1 = $8a
-playfield_right_pf2 = $8b
+
+; playfield buffers
+
+playfield_buffer_a = $86
+playfield_buffer_b = playfield_buffer_a+6
+
+; buffer A register offsets
+
+playfield_left_pf0  = playfield_buffer_a
+playfield_left_pf1  = playfield_buffer_a+1
+playfield_left_pf2  = playfield_buffer_a+2
+
+playfield_right_pf0 = playfield_buffer_a+3
+playfield_right_pf1 = playfield_buffer_a+4
+playfield_right_pf2 = playfield_buffer_a+5
+
+; ========================================
+; playfield initialization
+; ========================================
+
+playfield_init:
+
+; initialize current room
+
+    lda #$00
+    sta playfield_room
+
+; configure playfield color
+
+    lda #$0e
+    sta colupf
+
+; disable playfield reflection
+
+    lda #$00
+    sta ctrlpf
+
+; prepare the first map row
+
+    ldy #0
+    jsr playfield_prepare_row
+
+    rts
+
+; ========================================
+; frame initialization
+; ========================================
+
+playfield_begin_frame:
+
+    lda #$00
+    sta pf0
+    sta pf1
+    sta pf2
+
+    rts
+
+; ========================================
+; room selection
+; ========================================
+
+playfield_set_room:
+
+    sta playfield_room
+
+    rts
+
+; ========================================
+; row preparation
+; ========================================
+
+; Input:
+; Y: map row byte offset
+;
+; Output:
+; Buffer A contains six TIA playfield bytes.
+;
+; Clobbers:
+; A, X, Y and processor flags.
+;
+; Run outside the visible kernel.
 
 playfield_prepare_row:
-
-    ldy #5
 
 ; prepare left pf0
 
@@ -101,83 +174,11 @@ playfield_prepare_row:
 
     rts
 
+; ========================================
+; byte reversal lookup table
+; ========================================
 
-
-playfield_init:
-
-; initialize current room
-
-    lda #$00
-    sta playfield_room
-
-; playfield color
-    lda #$0e
-    sta colupf
-
-; disable reflection
-
-    lda #%00000000
-    sta ctrlpf
-
-; prepare first row
-
-    jsr playfield_prepare_row
-
-    rts
-
-playfield_begin_frame:
-
-; clear playfield registers
-
-    lda #$00
-    sta pf0
-    sta pf1
-    sta pf2
-
-    rts
-
-; =================================
-; room data
-; =================================
-
-playfield_events_y:
-; room 0
-    dc.b 104, 96, 8, 0
-; room 1
-    dc.b 152, 144, 72, 64, 8, 0
-
-playfield_events_pf0:
-
-; room 0
-    dc.b $10, $10, $f0, $00
-
-; room 1
-    dc.b $10, $10, $10, $10, $f0, $00
-
-playfield_events_pf1:
-
-; room 0
-    dc.b $00, $00, $ff, $00
-
-; room 1
-    dc.b $3c, $00, $00, $00, $ff, $00
-
-playfield_events_pf2:
-
-; room 0
-    dc.b $f0, $00, $ff, $00
-
-; room 1
-    dc.b $00, $00, $f0, $00, $ff, $00
-
-playfield_set_room:
-
-    sta playfield_room
-    rts
-
-    ; ========================================
-    ; byte reversal lookup table
-    ; ========================================
+    align 256
 
 playfield_reverse_byte:
 

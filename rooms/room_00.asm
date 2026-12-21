@@ -6,6 +6,8 @@ room_00_width = 40
 room_00_height = 24
 room_00_stride = 5
 
+    align 256
+
 room_00_data:
 ;ceiling
     dc.b $ff, $ff, $ff, $ff, $ff; row0
@@ -21,7 +23,7 @@ room_00_data:
     dc.b $80, $00, $00, $00, $01; row9
     dc.b $80, $00, $00, $00, $01; row10
     dc.b $80, $00, $00, $00, $01; row11
-    dc.b $80, $00, $00, $00, $01; row12
+    dc.b $80, $00, $ff, $00, $01; row12
     dc.b $80, $00, $00, $00, $01; row13
     dc.b $80, $00, $00, $00, $01; row14
     dc.b $80, $00, $00, $00, $01; row15
