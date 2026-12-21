@@ -27,15 +27,6 @@ play_sfx:
 
 ; initialization
 
-; initialize audio state
-music_init:
-
-    lda #0
-    sta sfx_pos
-
-    lda #MUSIC_NONE
-    sta music_current_track
-
 ; select gameplay soundtrack
 
     lda #MUSIC_ACTION
@@ -50,7 +41,20 @@ reset:
     txs
 
     jsr video_init
-    jsr music_init
+
+; initialize audio state
+
+    lda #0
+    sta sfx_pos
+
+    lda #MUSIC_NONE
+    sta music_current_track
+
+; select gameplay soundtrack
+
+    lda #MUSIC_ACTION
+    jsr music_select
+    
     jsr player_init
     jsr playfield_init
     jsr input_init
