@@ -5,7 +5,7 @@
 ; video attributes
 
 video_bg_color       = $80
-video_rows_pair_remaining = $92
+video_rows_pairs_remaining = $92
 
 ; video constants
 
@@ -198,6 +198,26 @@ video_overscan_ticks = 33
     endm
 
 ; ========================================
+; partial scanline rendering macro
+; ========================================
+
+    mac draw_partial_scanline
+
+    draw_left {1}, {2}
+
+    tya
+    nop
+    nop
+    nop
+    nop
+    bit video_bg_color
+
+    draw_right {1}
+
+    endm
+
+
+; ========================================
 ; video initialization
 ; ========================================
 
@@ -246,6 +266,7 @@ video_draw_frame:
     jsr camera_transform_player
     jsr player_set_position
     jsr playfield_begin_frame
+    jsr playfield_prepare_buffers
     jsr player_begin_frame
 
     ldx #video_vblank_lines
@@ -262,7 +283,7 @@ video_vblank_loop:
 ; ========================================
 
     lda #(video_visible_rows/2)
-    sta video_rows_pair_remaining
+    sta video_rows_pairs_remaining
 
 ; start preparing the second map row
 
@@ -270,6 +291,39 @@ video_vblank_loop:
     clc
     adc playfield_first_row_offset
     tay
+
+    lda playfield_scrow_phase
+    beq video_draw_buffer_a
+
+video_draw_first_partial_row:
+; calculate remainig scanlines
+
+    lda #$08
+    sec
+    sbc playfield_scrow_phase
+    tax
+
+; calculate next map row offset
+
+    lda #$0a
+    clc
+    adc playfield_first_row_offset
+    tay
+
+video_partial_scanline_loop:
+
+    lda #$00
+    sta wsync
+    sta vblank
+
+    draw_partial_scanline playfield_buffer_a, player_line_ptr_0
+
+    dex
+
+    bne video_partial_scanline_loop
+
+    jmp video_draw_buffer_b
+
 
 ; render buffer A and prepare buffer B
 
@@ -291,10 +345,29 @@ video_draw_buffer_b:
 
     draw_row playfield_buffer_b,playfield_buffer_a
 
-    dec video_rows_pair_remaining
-    beq video_visible_end
+; check remaining row pairs
+
+    dec video_rows_pairs_remaining
+    beq video_finish_full_rows
 
     jmp video_draw_buffer_a
+
+; check for a remaining partial row
+
+video_finish_full_rows:
+
+    ldx playfield_scrow_phase
+    beq video_visible_end
+
+; render remaining scanlines from buffer A
+
+video_draw_last_partial_row:
+
+    sta wsync
+    draw_partial_scanline playfield_buffer_a, player_line_ptr_0
+
+    dex
+    bne video_draw_last_partial_row
 
 ; ========================================
 ; overscan

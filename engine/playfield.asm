@@ -82,7 +82,44 @@ playfield_prepare_view:
 ; calculate offset of the end
     clc
     adc #120
+    ldx playfield_scrow_phase
+    beq playfield_store_end_offset
+    clc
+    adc #5
+playfield_store_end_offset:
+
     sta playfield_end_row_offset
+    rts
+
+; buffer to support vertical scrolling
+
+playfield_prepare_buffers:
+
+; calculate second visible row offset
+
+    lda playfield_first_row_offset
+    clc
+    adc #room_00_stride
+    tay
+
+; prepare second visible row in buffer A
+
+    jsr playfield_prepare_row
+    ldx #5
+
+playfield_copy_buffer:
+
+    lda playfield_buffer_a,x
+    sta playfield_buffer_b,x
+
+    dex
+    bpl playfield_copy_buffer
+
+; prepare first visible row in buffer A
+
+    ldy playfield_first_row_offset
+    jsr playfield_prepare_row
+
     rts
 ; ========================================
 ; frame initialization
