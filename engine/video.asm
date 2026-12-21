@@ -61,58 +61,45 @@ vblank_loop:
 visible_loop:
 
     dex
-
-; verify line is last
     beq visible_last_line
 
-; prepare player
-player_start:
-    cpx player_y
-    bne player_end
-
-; player graphics on
-    lda #%11111111
-    sta player_graphics
-
-    jmp playfield_prepare
-
-player_end:
-    cpx player_bottom
-    bne playfield_prepare
-
-; player graphics off
-    lda #%00000000
-    sta player_graphics
-
-playfield_prepare:
-    txa
-    cmp playfield_events_y,y
-
-    bne default_update
-; horizontal syncronization
     sta wsync
-; update player drawing
+
+; update player graphics
+
     lda player_graphics
     sta grp0
 
-; update playfield drawing
-    lda playfield_events_pf0,y
+; draw left playfield
+
+    lda playfield_left_pf0
     sta pf0
 
-    lda playfield_events_pf1,y
+    lda playfield_left_pf1
     sta pf1
 
-    lda playfield_events_pf2,y
+    lda playfield_left_pf2
     sta pf2
 
-    iny
-    jmp visible_loop
-default_update:
-; horizontal syncronization
-    sta wsync
-; update player drawing
-    lda player_graphics
-    sta grp0
+; horizontal timing
+
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+
+; draw right playfield
+
+    lda playfield_right_pf0
+    sta pf0
+
+    lda playfield_right_pf1
+    sta pf1
+
+    lda playfield_right_pf2
+    sta pf2
 
     jmp visible_loop
 
