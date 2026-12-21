@@ -96,11 +96,6 @@ visible_last_line:
     lda #$02
     sta vblank
 
-    ldx #30
-
-overscan_loop:
-    sta wsync
-    dex
-    bne overscan_loop
+    jsr music_play
 
     rts
