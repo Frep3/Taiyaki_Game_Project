@@ -112,6 +112,6 @@ physics_sync_bottom:
     lda player_y
     sec
     sbc #PLAYER_HEIGHT
-    sta playuer_bottom
+    sta player_bottom
 
     rts

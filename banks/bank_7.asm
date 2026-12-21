@@ -9,8 +9,8 @@
     include "engine/playfield.asm"
     include "engine/input.asm"
     include "engine/room_collision.asm"
+    include "engine/collisions.asm"
     include "engine/physics.asm"
-    include "engine/player_jump.asm"
 
     include "rooms/rooms.asm"
     include "rooms/room_00.asm"
@@ -46,7 +46,7 @@ reset:
 
     lda #<room_00_data
     ldx #>room_00_data
-    jsr room_collision_set_bipmap
+    jsr room_collision_set_bitmap
 
     jsr physics_init
 

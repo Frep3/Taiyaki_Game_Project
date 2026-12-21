@@ -180,7 +180,7 @@ collision_horizontal_edge:
 
     lda player_x
     clc
-    adc#4
+    adc #4
     tax
 
 ; right edge

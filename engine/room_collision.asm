@@ -64,7 +64,7 @@ room_solid:
     sec
     rts
 
-room_solid:
+room_empty:
 
     clc
     rts
