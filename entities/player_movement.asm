@@ -74,6 +74,9 @@ player_jump_update:
     lda #0
     sta player_grounded
 
+    lda #SFX_JUMP
+    jsr play_sfx
+
 player_jump_done:
 
     rts
