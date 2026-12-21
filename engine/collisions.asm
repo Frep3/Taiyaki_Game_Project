@@ -172,22 +172,32 @@ collision_vertical_edge:
 collision_horizontal_edge:
 
     ldx player_x
+
+collision_horizontal_edge_at:
+
+    stx collision_edge_x
     ldy collision_edge_y
+
     jsr room_is_solid
     bcs collision_blocked
 
 ; middle sample
 
-    lda player_x
+    lda collision_edge_x
     clc
     adc #4
     tax
 
+    ldy collision_edge_y
+
+    jsr room_is_solid
+    bcs collision_blocked
+
 ; right edge
 
-    lda player_x
+    lda collision_edge_x
     clc
-    adc #4
+    adc #(PLAYER_WIDTH-1)
     tax
 
     ldy collision_edge_y
