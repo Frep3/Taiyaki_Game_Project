@@ -16,7 +16,7 @@
 ; limitations under the License.
 
 ; Song author: dweg0
-; Song name: Home 
+; Song name: Title-theme
 
 ; @com.wudsn.ide.asm.hardware=ATARI2600
 
@@ -44,24 +44,24 @@ tt_TrackDataStart:
 
 ; Instrument master CTRL values
 tt_InsCtrlTable:
-        dc.b $04, $0c, $01
+        dc.b $04, $0c, $06
 
 
 ; Instrument Attack/Decay start indexes into ADSR tables.
 tt_InsADIndexes:
-        dc.b $00, $00, $0d
+        dc.b $00, $00, $15
 
 
 ; Instrument Sustain start indexes into ADSR tables
 tt_InsSustainIndexes:
-        dc.b $09, $09, $10
+        dc.b $05, $05, $23
 
 
 ; Instrument Release start indexes into ADSR tables
 ; Caution: Values are stored with an implicit -1 modifier! To get the
 ; real index, add 1.
 tt_InsReleaseIndexes:
-        dc.b $0a, $0a, $11
+        dc.b $06, $06, $24
 
 
 ; AUDVx and AUDFx ADSR envelope values.
@@ -73,11 +73,14 @@ tt_InsReleaseIndexes:
 ; can be any value.
 ; The end of the release phase is encoded by a 0.
 tt_InsFreqVolTable:
-; 0+1: ---
-        dc.b $86, $86, $86, $86, $86, $86, $86, $86
-        dc.b $86, $86, $00, $86, $00
-; 2: bas1
-        dc.b $86, $86, $86, $84, $00, $84, $00
+; 0+1: crev
+        dc.b $86, $86, $86, $86, $86, $86, $00, $83
+        dc.b $83, $83, $83, $83, $83, $83, $83, $83
+        dc.b $83, $83, $83, $83, $00
+; 2: baz
+        dc.b $85, $85, $85, $85, $85, $85, $85, $85
+        dc.b $85, $85, $85, $85, $84, $84, $84, $00
+        dc.b $84, $00
 
 
 
@@ -105,8 +108,9 @@ tt_PercIndexes:
 ; immediately and starts it in the sustain phase next frame. (Needs
 ; TT_USE_OVERLAY)
 tt_PercFreqTable:
-; 0: kick_a
-        dc.b $05, $0b, $93, $00
+; 0: Kick
+        dc.b $00, $01, $02, $03, $04, $05, $06, $07
+        dc.b $08, $09, $0a, $0b, $0c, $0d, $00
 
 
 ; The AUDCx and AUDVx volume values for the percussion instruments.
@@ -114,8 +118,9 @@ tt_PercFreqTable:
 ; - Bits 3..0: AUDV value
 ; 0 means end of percussion data.
 tt_PercCtrlVolTable:
-; 0: kick_a
-        dc.b $6a, $6a, $6a, $00
+; 0: Kick
+        dc.b $ef, $ee, $ee, $eb, $e9, $e8, $e8, $e6
+        dc.b $e6, $e6, $e4, $e4, $e2, $e2, $00
 
 
         
@@ -170,28 +175,28 @@ TT_INS_HOLD     = 8
 TT_INS_PAUSE    = 16
 TT_FIRST_PERC   = 17
 
-; New pattern
+; Melody
 tt_pattern0:
-        dc.b $51, $08, $4e, $08, $4b, $08, $4e, $08
-        dc.b $51, $08, $4e, $08, $4b, $4e, $51, $08
-        dc.b $51, $08, $4c, $08, $4a, $08, $4c, $08
-        dc.b $51, $08, $4c, $08, $4a, $4c, $51, $08
-        dc.b $52, $08, $4f, $08, $4c, $08, $4f, $08
-        dc.b $52, $08, $4f, $08, $4c, $4f, $52, $08
-        dc.b $51, $08, $4e, $08, $4b, $08, $3a, $08
-        dc.b $4b, $08, $4e, $08, $4f, $08, $51, $08
+        dc.b $51, $08, $08, $08, $4e, $08, $4b, $08
+        dc.b $3a, $08, $08, $08, $4b, $08, $4e, $08
+        dc.b $4f, $08, $4e, $08, $4b, $08, $3d, $08
+        dc.b $3d, $08, $08, $08, $4b, $08, $4e, $08
+        dc.b $4c, $08, $08, $08, $4a, $08, $3a, $08
+        dc.b $3d, $08, $4a, $08, $4c, $08, $4e, $08
+        dc.b $4f, $08, $4c, $08, $4b, $08, $4c, $08
+        dc.b $4f, $08, $08, $08, $52, $08, $08, $08
         dc.b $00
 
-; New pattern
+; Bass
 tt_pattern1:
-        dc.b $11, $08, $6d, $08, $10, $08, $72, $08
-        dc.b $11, $08, $6d, $08, $10, $08, $72, $08
-        dc.b $11, $08, $6d, $08, $10, $08, $08, $08
-        dc.b $11, $08, $6d, $08, $10, $08, $08, $08
-        dc.b $11, $08, $6d, $08, $10, $08, $72, $08
-        dc.b $11, $08, $72, $08, $10, $08, $72, $08
-        dc.b $11, $08, $6d, $08, $10, $08, $72, $10
-        dc.b $11, $08, $6d, $08, $10, $08, $72, $08
+        dc.b $11, $6d, $08, $08, $08, $08, $08, $08
+        dc.b $11, $6d, $08, $08, $08, $08, $08, $10
+        dc.b $11, $6e, $08, $08, $08, $08, $08, $08
+        dc.b $11, $6e, $08, $08, $08, $08, $08, $10
+        dc.b $11, $69, $08, $08, $08, $08, $08, $08
+        dc.b $11, $69, $08, $08, $08, $08, $08, $10
+        dc.b $11, $68, $08, $08, $08, $08, $08, $08
+        dc.b $11, $68, $08, $08, $08, $08, $08, $10
         dc.b $00
 
 
