@@ -21,6 +21,7 @@
 ; entities
 
     include "entities/player.asm"
+    include "music/music.asm"
 
 
 
@@ -32,6 +33,7 @@ reset:
     txs
 
     jsr video_init
+    jsr music_init
     jsr player_init
     jsr playfield_init
     lda #0
