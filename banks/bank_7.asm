@@ -7,6 +7,7 @@
 
     include "engine/video.asm"
     include "engine/playfield.asm"
+    include "engine/input.asm"
 
     include "rooms/rooms.asm"
     include "rooms/room_00.asm"
@@ -34,6 +35,7 @@ reset:
     jsr music_init
     jsr player_init
     jsr playfield_init
+    jsr input_init
 
     lda #0
     jsr playfield_set_room
@@ -45,7 +47,9 @@ reset:
 
 main_loop:
 
+    jsr input_update
     jsr video_draw_frame
+
     jmp main_loop
 
     bank_end 7
