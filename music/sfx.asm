@@ -3,7 +3,7 @@
 ;                jsr play_sfx
 ; Call it once when the event happens, not on every frame.
 
-sfx_pos = $9b           ; 1 byte of RAM, 0 = silent
+sfx_pos = tt_ptr+2           ; 1 byte of RAM, 0 = silent
 
 SFX_JUMP       = 1
 SFX_LANDING    = 10
