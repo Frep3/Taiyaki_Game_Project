@@ -2,9 +2,10 @@
 ; horizontal player movement
 ; ========================================
 
+PLAYER_WIDTH      = 8
 PLAYER_MOVE_SPEED = 2
 PLAYER_X_MIN      = 0
-PLAYER_X_MAX      = 152 ; the sprite have 8 pixels, 160-8 = 152 pixels
+PLAYER_X_MAX      = ROOM_PIXEL_WIDTH-PLAYER_WIDTH
 
 player_move_horizontal:
 
@@ -54,5 +55,4 @@ player_move_max:
 
 player_move_store:
 
-    sta player_x
-    rts
+    jmp collision_move_x
