@@ -22,10 +22,10 @@ room_collision_set_bitmap:
 room_is_solid:
 
     cpx #ROOM_PIXEL_WIDTH
-    bcs room_is_solid
+    bcs room_solid
 
     cpy #ROOM_PIXEL_HEIGHT
-    bcs room_is_solid
+    bcs room_solid
 
 ; row offset
 
