@@ -3,18 +3,12 @@
 ;                jsr play_sfx
 ; Call it once when the event happens, not on every frame.
 
-sfx_pos = tt_ptr+2           ; 1 byte of RAM, 0 = silent
-
 SFX_JUMP       = 1
 SFX_LANDING    = 10
 SFX_MAGIC_CAST = 18
 SFX_MAGIC_HIT  = 31
 SFX_ROOM_ENTER = 42
 SFX_ROOM_EXIT  = 58
-
-play_sfx subroutine     ; A = one of the SFX_ constants
-    sta sfx_pos
-    rts
 
 sfx_update subroutine   ; once a frame, after the music player
     ldx sfx_pos
