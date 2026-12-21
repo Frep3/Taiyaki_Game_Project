@@ -283,35 +283,41 @@ video_draw_buffer_a:
 
     ldy #0
 
-; render buffer B and prepare buffer A
+    ; render buffer B and prepare buffer A
 
-video_draw_buffer_b:
+    video_draw_buffer_b:
 
-    draw_row playfield_buffer_b,playfield_buffer_a
+        draw_row playfield_buffer_b,playfield_buffer_a
 
-    dec video_rows_remaining
-    beq video_visible_end
+        dec video_rows_remaining
+        beq video_visible_end
 
-    jmp video_draw_buffer_a
+        jmp video_draw_buffer_a
 
-; ========================================
-; overscan
-; ========================================
+    ; ========================================
+    ; overscan
+    ; ========================================
 
-video_visible_end:
+    video_visible_end:
 
-    sta wsync
+        sta wsync
 
-    lda #$02
-    sta vblank
+        lda #$02
+        sta vblank
 
-    ldx #video_overscan_lines
+    ; update music
 
-video_overscan_loop:
+        jsr music_play
 
-    sta wsync
+    ; overscan synchronization
 
-    dex
-    bne video_overscan_loop
+        ldx #video_overscan_lines
 
-    rts
+    video_overscan_loop:
+
+        sta wsync
+
+        dex
+        bne video_overscan_loop
+
+        rts
