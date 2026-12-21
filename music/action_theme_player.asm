@@ -322,7 +322,7 @@ action_tt_Bit6Set:     ; This opcode has bit #6 set, for use with bit instructio
         iny                             ; advance index otherwise
 .endOfEnvelope:
         sty action_tt_envelope_index_c0,x
-        sta AUDV0,x
+        jsr music_write_volume
         ; Now adjust frequency with ADSR value from envelope
         lsr
         lsr
