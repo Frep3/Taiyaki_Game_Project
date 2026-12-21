@@ -11,7 +11,7 @@ video_rows_remaining = $92
 
 video_visible_rows   = 24
 video_vblank_lines   = 26
-video_overscan_ticks = 34
+video_overscan_ticks = 33
 
 ; ========================================
 ; playfield rendering macros
@@ -326,8 +326,8 @@ video_visible_end:
 
 video_overscan_wait:
 
-    lda INTIM
-    bne video_overscan_wait
+    bit INTIM
+    bpl video_overscan_wait
 
     sta wsync
 
