@@ -102,8 +102,8 @@ playfield_prepare_view:
     txa
     ror
 
-    lda playfield_first_row_offset
-    ldy playfield_first_row_offset_hi
+    sta playfield_first_row_offset
+    sty playfield_first_row_offset_hi
 
 ; calculate next playfield row offset
 
@@ -254,6 +254,8 @@ playfield_set_room:
 playfield_prepare_row:
 
 ; prepare left pf0
+
+    ldy #0
 
     lda (playfield_row_ptr),y
 

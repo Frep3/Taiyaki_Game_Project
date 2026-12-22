@@ -37,6 +37,10 @@ player_init:
     lda #128
     sta player_y
 
+    lda #0
+    sta player_x_hi
+    sta player_y_hi
+
     sec
     sbc #PLAYER_HEIGHT
     sta player_bottom

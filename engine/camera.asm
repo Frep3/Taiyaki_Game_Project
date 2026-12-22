@@ -15,6 +15,8 @@ camera_init:
     lda #$00
     sta camera_x
     sta camera_y
+    sta camera_x_hi
+    sta camera_y_hi
     rts
 
 ; position relative camera
