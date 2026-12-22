@@ -5,6 +5,7 @@
 room_00_width  = 40
 room_00_height = 28
 room_00_stride = 5
+room_00_index_limit = (video_vible_rows - 1) * room_00_stride
 
     align 256
 
@@ -61,3 +62,7 @@ room_00_data:
 ; floor
 
     dc.b $FF, $FF, $FF, $FF, $FF
+
+; protection line
+
+    dc.b $ff, $ff, $ff, $ff, $ff

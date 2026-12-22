@@ -7,6 +7,7 @@
 video_bg_color                = $80
 video_rows_pairs_remaining    = $92
 video_partial_lines_remaining = $c8
+video_next_row_index          = $9e
 
 ; video constants
 
@@ -65,7 +66,7 @@ video_overscan_ticks = 33
 
 ; {1}: active buffer
 ; {2}: inactive buffer
-; Y: next map row offset
+; Y: next line row offset
 ; X: temporary lookup table index
 
     mac draw_row
@@ -79,12 +80,17 @@ video_overscan_ticks = 33
 
     draw_left {1}, 0
 
-    lda room_00_data,y
+    lda (playfield_row_ptr),y
     tax
     lda playfield_left_pf0_table,x
     sta {2}
 
     draw_right {1}
+
+    tya
+    clc
+    adc #room_00_stride
+    sta video_next_row_index
 
 ; scanline 2 - prepare left pf1 high bits
 
@@ -93,7 +99,7 @@ video_overscan_ticks = 33
 
     draw_left {1}, 1
 
-    lda room_00_data,y
+    lda (playfield_row_ptr),y
     asl
     asl
     asl
@@ -104,6 +110,14 @@ video_overscan_ticks = 33
 
     iny
 
+    if {1} = playfield_buffer_b
+
+    dec video_rows_pairs_remaining
+
+
+    else
+    endif
+
 ; scanline 3 - prepare left pf1 low bits
 
     ldx player_render_index
@@ -111,7 +125,7 @@ video_overscan_ticks = 33
 
     draw_left {1}, 2
 
-    lda room_00_data,y
+    lda (playfield_row_ptr),y
     lsr
     lsr
     lsr
@@ -131,7 +145,7 @@ video_overscan_ticks = 33
 
     draw_left {1}, 3
 
-    lda room_00_data,y
+    lda (playfield_row_ptr),y
     asl
     asl
     asl
@@ -153,7 +167,7 @@ video_overscan_ticks = 33
 
     draw_left {1}, 4
 
-    lda room_00_data,y
+    lda (playfield_row_ptr),y
     tax
 
     lda playfield_left_pf0_table,x
@@ -173,7 +187,7 @@ video_overscan_ticks = 33
 
     draw_left {1}, 5
 
-    lda room_00_data,y
+    lda (playfield_row_ptr),y
     tax
     lda playfield_reverse_byte,x
 
@@ -191,7 +205,7 @@ video_overscan_ticks = 33
 
     draw_left {1}, 6
 
-    lda room_00_data,y
+    lda (playfield_row_ptr),y
     sta {2}+4
 
     iny
@@ -214,14 +228,14 @@ video_overscan_ticks = 33
 
     draw_left {1}, 7
 
-    lda room_00_data,y
+    lda (playfield_row_ptr),y
     tax
     lda playfield_reverse_byte,x
     sta {2}+5
 
     draw_right {1}
 
-    iny
+    ldy video_next_row_index
 
     endm
 
@@ -307,6 +321,7 @@ video_draw_frame:
     jsr player_prepare_render_index
     jsr player_set_position
     jsr playfield_begin_frame
+    jsr playfield_prepare_view
     jsr playfield_prepare_buffers
 
     ldx #video_vblank_lines
@@ -327,11 +342,9 @@ video_vblank_loop:
 
 ; start preparing the second map row
 
-    lda #room_00_stride
-    clc
-    adc playfield_first_row_offset
-    tay
+    jsr playfield_increment_row_ptr
 
+    ldy #0
     lda playfield_scrow_phase_y
     beq video_draw_buffer_a
 
@@ -345,10 +358,7 @@ video_draw_first_partial_row:
 
 ; calculate next map row offset
 
-    lda #$0a
-    clc
-    adc playfield_first_row_offset
-    tay
+    jsr playfield_increment_row_ptr
 
     ldx player_render_index
 
@@ -364,6 +374,8 @@ video_partial_scanline_loop:
 
     bne video_partial_scanline_loop
 
+    ldy #0
+
     jmp video_draw_buffer_b
 
 
@@ -373,14 +385,6 @@ video_draw_buffer_a:
 
     draw_row playfield_buffer_a,playfield_buffer_b
 
-    ; wrap the map offset before the last row
-    ; prepare the first row for the next frame
-
-    cpy playfield_end_row_offset
-    bne video_draw_buffer_b
-
-    ldy playfield_first_row_offset
-
 ; render buffer B and prepare buffer A
 
 video_draw_buffer_b:
@@ -389,7 +393,7 @@ video_draw_buffer_b:
 
 ; check remaining row pairs
 
-    dec video_rows_pairs_remaining
+    lda video_rows_pairs_remaining
     beq video_finish_full_rows
 
     jmp video_draw_buffer_a

@@ -19,13 +19,10 @@ playfield_buffer_b = playfield_buffer_a+6
 ; buffer A register offsets
 
 playfield_first_row_offset = $c4
-playfield_first_row_offset_hi = $99
-playfield_end_row_offset = $9a
-playfield_end_row_offset_hi = $9b
 playfield_row_ptr = $9c
 playfield_row_ptr_hi = $9d
 playfield_scrow_phase_y    = $c5
-playfield_end_row_offset   = $c6
+playfield_room_stride   = $c6
 playfield_left_pf0  = playfield_buffer_a
 playfield_left_pf1  = playfield_buffer_a+1
 playfield_left_pf2  = playfield_buffer_a+2
@@ -106,43 +103,48 @@ playfield_prepare_view:
 
 ; calculate next playfield row offset
 
-    ldx #room_00_stride
+    ldx #(room_00_stride - 1)
 
+    lda playfield_first_row_offset_hi
+    sta playfield_row_ptr_hi
+
+    lda playfield_first_row_offset
 
 playfield_multiply_stride:
 
-    lda playfield_first_row_offset
     clc
     adc playfield_first_row_offset
-    sta playfield_first_row_offset
     tay
 
-    lda playfield_first_row_offset_hi
+    lda playfield_row_ptr_hi
     adc playfield_first_row_offset_hi
-    sta playfield_first_row_offset_hi
+    sta playfield_row_ptr_hi
+
+    tya
 
     dex
 
     bne playfield_multiply_stride
 
+    sta playfield_first_row_offset
+    lda playfield_row_ptr_hi
+    sta playfield_first_row_offset_hi
 
-; calculate end row offset
+playfield_calculate_rows_next:
 
-    lda #144
+    dex
+    bne playfield_calculate_rows
+
     ldx playfield_scrow_phase_y
     beq playfield_calculate_end_offset
 
-    lda #150
-
-playfield_calculate_end_offset:
+; include an additional row when vertically shifted
 
     clc
-    adc playfield_first_row_offset
-    sta playfield_end_row_offset
+    adc #room_00_stride
 
-    lda playfield_first_row_offset_hi
-    adc #0
-    sta playfield_end_row_offset_hi
+    bcc playfield_calculate_end_offset:
+    iny
 
     lda camera_x
     and #%11100000
