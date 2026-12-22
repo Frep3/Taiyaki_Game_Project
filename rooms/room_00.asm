@@ -1,37 +1,67 @@
 ; ============================================
-; room 00
+; room 00 - rendering stress test
 ; ============================================
 
-room_00_width = 40
-room_00_height = 24
+room_00_width  = 40
+room_00_height = 28
 room_00_stride = 5
 
     align 256
 
 room_00_data:
-;ceiling
-    dc.b $ff, $ff, $ff, $ff, $ff; row0
-; walls
-    dc.b $80, $f0, $00, $00, $01; row1
-    dc.b $80, $00, $00, $00, $01; row2
-    dc.b $80, $00, $00, $00, $01; row3
-    dc.b $80, $00, $00, $00, $01; row4
-    dc.b $80, $00, $00, $00, $01; row5
-    dc.b $80, $00, $00, $00, $01; row6
-    dc.b $80, $00, $00, $00, $01; row7
-    dc.b $80, $00, $00, $00, $01; row8
-    dc.b $80, $00, $00, $00, $01; row9
-    dc.b $80, $00, $00, $00, $01; row10
-    dc.b $80, $00, $00, $00, $01; row11
-    dc.b $80, $00, $ff, $00, $01; row12
-    dc.b $80, $00, $00, $00, $01; row13
-    dc.b $80, $00, $00, $00, $01; row14
-    dc.b $80, $00, $00, $00, $01; row15
-    dc.b $80, $00, $00, $00, $01; row16
-    dc.b $80, $00, $00, $00, $01; row17
-    dc.b $80, $00, $00, $00, $01; row18
-    dc.b $80, $00, $00, $00, $01; row19
-    dc.b $80, $0f, $00, $00, $01; row20
-    dc.b $80, $00, $00, $7c, $01; row21
-    dc.b $80, $00, $00, $00, $01; row22
-    dc.b $ff, $ff, $ff, $ff, $ff; row23
+
+; ceiling
+
+    dc.b $FF, $FF, $FF, $FF, $FF
+
+; alternating bit patterns
+
+    dc.b $AA, $55, $AA, $55, $AB
+    dc.b $D5, $AA, $55, $AA, $55
+    dc.b $F0, $0F, $F0, $0F, $F1
+    dc.b $8F, $F0, $0F, $F0, $0F
+
+; asymmetric patterns
+
+    dc.b $81, $12, $34, $56, $79
+    dc.b $89, $AB, $CD, $EF, $01
+    dc.b $FE, $DC, $00, $98, $77
+    dc.b $D4, $32, $00, $EF, $CD
+    dc.b $80, $00, $00, $00, $01
+
+; mixed nibble patterns
+
+    dc.b $CC, $33, $CC, $33, $CD
+    dc.b $B3, $CC, $00, $CC, $33
+    dc.b $AA, $00, $00, $00, $AB
+    dc.b $80, $00, $00, $00, $01
+    dc.b $88, $44, $22, $11, $89
+    dc.b $91, $22, $44, $88, $11
+
+; alternating platforms
+
+    dc.b $80, $FF, $00, $00, $01
+    dc.b $80, $00, $00, $FF, $01
+    dc.b $F0, $00, $0F, $00, $01
+    dc.b $80, $00, $F0, $00, $0F
+
+; dense and sparse patterns
+
+    dc.b $FF, $00, $FF, $00, $FF
+    dc.b $80, $FF, $00, $FF, $01
+    dc.b $AA, $AA, $AA, $AA, $AB
+    dc.b $D5, $55, $55, $55, $55
+
+; playfield register boundary patterns
+
+    dc.b $88, $81, $18, $81, $19
+    dc.b $91, $18, $81, $18, $81
+    dc.b $80, $00, $81, $00, $01
+
+; floor
+
+    dc.b $FF, $FF, $FF, $FF, $FF
+
+; protection line
+
+    dc.b $ff, $ff, $ff, $ff, $ff

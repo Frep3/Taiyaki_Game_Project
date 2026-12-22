@@ -2,6 +2,11 @@
 ; playfield module
 ; ========================================
 
+; horizontal scrow offsets
+
+playfield_collumn_offset = $93
+playfield_scrow_phase_x = $94
+
 ; playfield attributes
 
 playfield_room = $81
@@ -13,6 +18,12 @@ playfield_buffer_b = playfield_buffer_a+6
 
 ; buffer A register offsets
 
+playfield_first_row_offset = $c4
+playfield_first_row_offset_hi = $99
+playfield_row_ptr = $9c
+playfield_row_ptr_hi = $9d
+playfield_scrow_phase_y    = $c5
+playfield_room_stride   = $c6
 playfield_left_pf0  = playfield_buffer_a
 playfield_left_pf1  = playfield_buffer_a+1
 playfield_left_pf2  = playfield_buffer_a+2
@@ -30,7 +41,7 @@ playfield_init:
 ; initialize current room
 
     lda #$00
-    sta playfield_room
+    jsr playfield_set_room
 
 ; configure playfield color
 
@@ -44,11 +55,160 @@ playfield_init:
 
 ; prepare the first map row
 
-    ldy #0
+    jsr playfield_prepare_view
+    jsr playfield_prepare_row_ptr
     jsr playfield_prepare_row
 
     rts
 
+; align image
+playfield_prepare_view:
+; calculate vertical viewport offset
+    lda #<camera_max_y
+    sec
+    sbc camera_y
+    tax
+    lda #>camera_max_y
+    sbc camera_y_hi
+    tay
+; calculate starting tile offset
+    txa
+    and #%00000111
+    sta playfield_scrow_phase_y
+
+; divide vertical offset by 8
+; y = playfield_first_row_offset_hi
+; x = playfiel_first_row_offset
+    tya
+    lsr
+    tay
+
+    txa
+    ror
+    tax
+
+    tya
+    lsr
+    tay
+
+    txa
+    ror
+    tax
+
+    tya
+    lsr
+    tay
+
+    txa
+    ror
+
+    sta playfield_first_row_offset
+    sty playfield_first_row_offset_hi
+
+; calculate next playfield row offset
+
+    ldx playfield_room_stride
+    dex
+
+    lda playfield_first_row_offset_hi
+    sta playfield_row_ptr_hi
+
+    lda playfield_first_row_offset
+
+playfield_multiply_stride:
+
+    clc
+    adc playfield_first_row_offset
+    tay
+
+    lda playfield_row_ptr_hi
+    adc playfield_first_row_offset_hi
+    sta playfield_row_ptr_hi
+
+    tya
+
+    dex
+
+    bne playfield_multiply_stride
+
+    sta playfield_first_row_offset
+    lda playfield_row_ptr_hi
+    sta playfield_first_row_offset_hi
+
+
+    lda camera_x
+    and #%11100000
+    lsr
+    lsr
+    lsr
+    lsr
+    lsr
+    sta playfield_collumn_offset
+
+    lda camera_x
+    and #%00011100
+    lsr
+    lsr
+    sta playfield_scrow_phase_x
+
+    rts
+
+; Input:
+; playfield_row_ptr: 16-bit map row address
+
+playfield_prepare_row_ptr:
+
+    ldx playfield_room
+    lda room_data_lo_table,x
+    clc
+    adc playfield_first_row_offset
+
+    sta playfield_row_ptr
+    lda room_data_hi_table,x
+    adc playfield_first_row_offset_hi
+    sta playfield_row_ptr_hi
+
+    rts
+
+playfield_increment_row_ptr:
+
+    lda playfield_row_ptr
+    clc
+    adc playfield_room_stride
+    sta playfield_row_ptr
+
+    lda playfield_row_ptr_hi
+    adc #0
+    sta playfield_row_ptr_hi
+
+    rts
+
+; buffer to support vertical scrolling
+
+playfield_prepare_buffers:
+
+; calculate second visible row offset
+
+    jsr playfield_prepare_row_ptr
+    jsr playfield_increment_row_ptr
+    jsr playfield_prepare_row
+
+    ldx #5
+
+playfield_copy_buffer:
+
+    lda playfield_buffer_a,x
+    sta playfield_buffer_b,x
+
+    dex
+    bpl playfield_copy_buffer
+
+; prepare first visible row in buffer A
+
+    jsr playfield_prepare_row_ptr
+    jsr playfield_prepare_row
+
+    rts
 ; ========================================
 ; frame initialization
 ; ========================================
@@ -69,6 +229,9 @@ playfield_begin_frame:
 playfield_set_room:
 
     sta playfield_room
+    tax
+    lda room_stride_table,x
+    sta playfield_room_stride
 
     rts
 
@@ -87,11 +250,14 @@ playfield_set_room:
 ;
 ; Run outside the visible kernel.
 
+
 playfield_prepare_row:
 
 ; prepare left pf0
 
-    lda room_00_data,y
+    ldy #0
+
+    lda (playfield_row_ptr),y
 
     lsr
     lsr
@@ -104,7 +270,7 @@ playfield_prepare_row:
 
 ; prepare left pf1
 
-    lda room_00_data,y
+    lda (playfield_row_ptr),y
 
     asl
     asl
@@ -114,7 +280,7 @@ playfield_prepare_row:
     sta playfield_left_pf1
 
     iny
-    lda room_00_data,y
+    lda (playfield_row_ptr),y
 
     lsr
     lsr
@@ -126,7 +292,7 @@ playfield_prepare_row:
 
 ; prepare left pf2
 
-    lda room_00_data,y
+    lda (playfield_row_ptr),y
 
     asl
     asl
@@ -136,7 +302,7 @@ playfield_prepare_row:
     sta playfield_left_pf2
 
     iny
-    lda room_00_data,y
+    lda (playfield_row_ptr),y
 
     lsr
     lsr
@@ -151,7 +317,7 @@ playfield_prepare_row:
 
 ; prepare right pf0
 
-    lda room_00_data,y
+    lda (playfield_row_ptr),y
     tax
     lda playfield_reverse_byte,x
 
@@ -161,18 +327,45 @@ playfield_prepare_row:
 ; prepare right pf1
 
     iny
-    lda room_00_data,y
+    lda (playfield_row_ptr),y
     sta playfield_right_pf1
 
 ; prepare right pf2
 
     iny
-    lda room_00_data,y
+    lda (playfield_row_ptr),y
     tax
     lda playfield_reverse_byte,x
     sta playfield_right_pf2
 
     rts
+
+
+; ========================================
+; left PF0 lookup table
+; reverses the high nibble
+; ========================================
+
+    align 256
+
+playfield_left_pf0_table:
+
+    ds.b 16, $00
+    ds.b 16, $80
+    ds.b 16, $40
+    ds.b 16, $C0
+    ds.b 16, $20
+    ds.b 16, $A0
+    ds.b 16, $60
+    ds.b 16, $E0
+    ds.b 16, $10
+    ds.b 16, $90
+    ds.b 16, $50
+    ds.b 16, $D0
+    ds.b 16, $30
+    ds.b 16, $B0
+    ds.b 16, $70
+    ds.b 16, $F0
 
 ; ========================================
 ; byte reversal lookup table
