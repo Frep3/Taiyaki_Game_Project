@@ -12,8 +12,8 @@ video_next_row_index          = $9e
 ; video constants
 
 video_visible_rows   = 24
-video_vblank_lines   = 35
-video_overscan_ticks = 33
+video_vblank_ticks   = 43
+video_overscan_ticks = 38
 
 ; ========================================
 ; playfield rendering macros
@@ -302,6 +302,9 @@ video_draw_frame:
     lda #$02
     sta vsync
 
+    lda #video_vblank_ticks
+    sta TIM64T
+
     sta wsync
     sta wsync
     sta wsync
@@ -324,15 +327,6 @@ video_draw_frame:
     jsr playfield_prepare_view
     jsr playfield_prepare_buffers
 
-    ldx #video_vblank_lines
-
-video_vblank_loop:
-
-    sta wsync
-
-    dex
-    bne video_vblank_loop
-
 ; ========================================
 ; visible area
 ; ========================================
@@ -346,7 +340,7 @@ video_vblank_loop:
 
     ldy #0
     lda playfield_scrow_phase_y
-    beq video_draw_buffer_a
+    beq video_vblank_wait
 
 video_draw_first_partial_row:
 ; calculate remainig scanlines
@@ -361,6 +355,13 @@ video_draw_first_partial_row:
     jsr playfield_increment_row_ptr
 
     ldx player_render_index
+
+video_vblank_wait:
+     bit INTIM
+     bpl video_vblank_wait
+
+     lda playfield_scrow_phase_y
+     beq video_draw_buffer_a
 
 video_partial_scanline_loop:
 

@@ -60,7 +60,7 @@ reset:
     jsr player_init
     jsr camera_init
     ldx #0
-    ldy #0
+    ldy #32
     jsr camera_set_position
     jsr playfield_init
     jsr input_init
