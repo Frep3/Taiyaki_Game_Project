@@ -4,6 +4,8 @@
 
 ; player attributes
 
+player_x_hi         = $95
+player_y_hi         = $96
 player_x            = $82
 player_y            = $83
 player_bottom       = $84

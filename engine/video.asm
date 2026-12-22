@@ -332,7 +332,7 @@ video_vblank_loop:
     adc playfield_first_row_offset
     tay
 
-    lda playfield_scrow_phase
+    lda playfield_scrow_phase_y
     beq video_draw_buffer_a
 
 video_draw_first_partial_row:
@@ -340,7 +340,7 @@ video_draw_first_partial_row:
 
     lda #$08
     sec
-    sbc playfield_scrow_phase
+    sbc playfield_scrow_phase_y
     sta video_partial_lines_remaining
 
 ; calculate next map row offset
@@ -398,7 +398,7 @@ video_draw_buffer_b:
 
 video_finish_full_rows:
 
-    ldy playfield_scrow_phase
+    ldy playfield_scrow_phase_y
     beq video_visible_end
 
 ; render remaining scanlines from buffer A

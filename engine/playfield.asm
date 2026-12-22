@@ -2,6 +2,11 @@
 ; playfield module
 ; ========================================
 
+; horizontal scrow offsets
+
+playfield_collumn_offset = $93
+playfield_scrow_phase_x = $94
+
 ; playfield attributes
 
 playfield_room = $81
@@ -14,7 +19,12 @@ playfield_buffer_b = playfield_buffer_a+6
 ; buffer A register offsets
 
 playfield_first_row_offset = $c4
-playfield_scrow_phase      = $c5
+playfield_first_row_offset_hi = $99
+playfield_end_row_offset = $9a
+playfield_end_row_offset_hi = $9b
+playfield_row_ptr = $9c
+playfield_row_ptr_hi = $9d
+playfield_scrow_phase_y    = $c5
 playfield_end_row_offset   = $c6
 playfield_left_pf0  = playfield_buffer_a
 playfield_left_pf1  = playfield_buffer_a+1
@@ -46,49 +56,138 @@ playfield_init:
     sta ctrlpf
 
 ; prepare the first map row
-    jsr playfield_prepare_view
 
-    ldy playfield_first_row_offset
+    jsr playfield_prepare_view
+    jsr playfield_prepare_row_ptr
     jsr playfield_prepare_row
 
     rts
 
 ; align image
 playfield_prepare_view:
-; calculate the position
-    lda #camera_max_y
+; calculate vertical viewport offset
+    lda #<camera_max_y
     sec
     sbc camera_y
-; calculate starting tile offset
     tax
-    and #%00000111
-    sta playfield_scrow_phase
-; calculate first tile
+    lda #>camera_max_y
+    sbc camera_y_hi
+    tay
+; calculate starting tile offset
     txa
+    and #%00000111
+    sta playfield_scrow_phase_y
 
+; divide vertical offset by 8
+; y = playfield_first_row_offset_hi
+; x = playfiel_first_row_offset
+    tya
     lsr
-    lsr
-    lsr
+    tay
 
+    txa
+    ror
+    tax
+
+    tya
+    lsr
+    tay
+
+    txa
+    ror
+    tax
+
+    tya
+    lsr
+    tay
+
+    txa
+    ror
+
+; calculate next playfield row offset
+
+    ldx #room_00_stride
+
+
+playfield_multiply_stride:
+
+    lda playfield_first_row_offset
+    clc
+    adc playfield_first_row_offset
     sta playfield_first_row_offset
+    tay
 
-    asl
-    asl
+    lda playfield_first_row_offset_hi
+    adc playfield_first_row_offset_hi
+    sta playfield_first_row_offset_hi
+
+    dex
+
+    bne playfield_multiply_stride
+
+
+; calculate end row offset
+
+    lda #144
+    ldx playfield_scrow_phase_y
+    beq playfield_calculate_end_offset
+
+    lda #150
+
+playfield_calculate_end_offset:
 
     clc
     adc playfield_first_row_offset
-
-    sta playfield_first_row_offset
-; calculate offset of the end
-    clc
-    adc #120
-    ldx playfield_scrow_phase
-    beq playfield_store_end_offset
-    clc
-    adc #5
-playfield_store_end_offset:
-
     sta playfield_end_row_offset
+
+    lda playfield_first_row_offset_hi
+    adc #0
+    sta playfield_end_row_offset_hi
+
+    lda camera_x
+    and #%11100000
+    lsr
+    lsr
+    lsr
+    lsr
+    lsr
+    sta playfield_collumn_offset
+
+    lda camera_x
+    and #%00011100
+    lsr
+    lsr
+    sta playfield_scrow_phase_x
+
+    rts
+
+; Input:
+; playfield_row_ptr: 16-bit map row address
+
+playfield_prepare_row_ptr:
+
+    lda #<room_00_data
+    clc
+    adc playfield_first_row_offset
+
+    sta playfield_row_ptr
+    lda #>room_00_data
+    adc playfield_first_row_offset_hi
+    sta playfield_row_ptr_hi
+
+    rts
+
+playfield_increment_row_ptr:
+
+    lda playfield_row_ptr
+    clc
+    adc #room_00_stride
+    sta playfield_row_ptr
+
+    lda playfield_row_ptr_hi
+    adc #0
+    sta playfield_row_ptr_hi
+
     rts
 
 ; buffer to support vertical scrolling
@@ -97,14 +196,10 @@ playfield_prepare_buffers:
 
 ; calculate second visible row offset
 
-    lda playfield_first_row_offset
-    clc
-    adc #room_00_stride
-    tay
-
-; prepare second visible row in buffer A
-
+    jsr playfield_prepare_row_ptr
+    jsr playfield_increment_row_ptr
     jsr playfield_prepare_row
+
     ldx #5
 
 playfield_copy_buffer:
@@ -117,7 +212,7 @@ playfield_copy_buffer:
 
 ; prepare first visible row in buffer A
 
-    ldy playfield_first_row_offset
+    jsr playfield_prepare_row_ptr
     jsr playfield_prepare_row
 
     rts
@@ -164,7 +259,7 @@ playfield_prepare_row:
 
 ; prepare left pf0
 
-    lda room_00_data,y
+    lda (playfield_prepare_row_ptr),y
 
     lsr
     lsr
