@@ -89,7 +89,7 @@ video_overscan_ticks = 33
 
     tya
     clc
-    adc #room_00_stride
+    adc playfield_room_stride
     sta video_next_row_index
 
 ; scanline 2 - prepare left pf1 high bits

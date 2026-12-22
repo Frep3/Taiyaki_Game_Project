@@ -19,6 +19,7 @@ playfield_buffer_b = playfield_buffer_a+6
 ; buffer A register offsets
 
 playfield_first_row_offset = $c4
+playfield_first_row_offset_hi = $99
 playfield_row_ptr = $9c
 playfield_row_ptr_hi = $9d
 playfield_scrow_phase_y    = $c5
@@ -40,7 +41,7 @@ playfield_init:
 ; initialize current room
 
     lda #$00
-    sta playfield_room
+    jsr playfield_set_room
 
 ; configure playfield color
 
@@ -101,9 +102,13 @@ playfield_prepare_view:
     txa
     ror
 
+    lda playfield_first_row_offset
+    ldy playfield_first_row_offset_hi
+
 ; calculate next playfield row offset
 
-    ldx #(room_00_stride - 1)
+    ldx playfield_room_stride
+    dex
 
     lda playfield_first_row_offset_hi
     sta playfield_row_ptr_hi
@@ -130,21 +135,6 @@ playfield_multiply_stride:
     lda playfield_row_ptr_hi
     sta playfield_first_row_offset_hi
 
-playfield_calculate_rows_next:
-
-    dex
-    bne playfield_calculate_rows
-
-    ldx playfield_scrow_phase_y
-    beq playfield_calculate_end_offset
-
-; include an additional row when vertically shifted
-
-    clc
-    adc #room_00_stride
-
-    bcc playfield_calculate_end_offset:
-    iny
 
     lda camera_x
     and #%11100000
@@ -168,12 +158,13 @@ playfield_calculate_rows_next:
 
 playfield_prepare_row_ptr:
 
-    lda #<room_00_data
+    ldx playfield_room
+    lda room_data_lo_table,x
     clc
     adc playfield_first_row_offset
 
     sta playfield_row_ptr
-    lda #>room_00_data
+    lda room_data_hi_table,x
     adc playfield_first_row_offset_hi
     sta playfield_row_ptr_hi
 
@@ -183,7 +174,7 @@ playfield_increment_row_ptr:
 
     lda playfield_row_ptr
     clc
-    adc #room_00_stride
+    adc playfield_room_stride
     sta playfield_row_ptr
 
     lda playfield_row_ptr_hi
@@ -238,6 +229,9 @@ playfield_begin_frame:
 playfield_set_room:
 
     sta playfield_room
+    tax
+    lda room_stride_table,x
+    sta playfield_room_stride
 
     rts
 
@@ -261,7 +255,7 @@ playfield_prepare_row:
 
 ; prepare left pf0
 
-    lda (playfield_prepare_row_ptr),y
+    lda (playfield_row_ptr),y
 
     lsr
     lsr
@@ -274,7 +268,7 @@ playfield_prepare_row:
 
 ; prepare left pf1
 
-    lda room_00_data,y
+    lda (playfield_row_ptr),y
 
     asl
     asl
@@ -284,7 +278,7 @@ playfield_prepare_row:
     sta playfield_left_pf1
 
     iny
-    lda room_00_data,y
+    lda (playfield_row_ptr),y
 
     lsr
     lsr
@@ -296,7 +290,7 @@ playfield_prepare_row:
 
 ; prepare left pf2
 
-    lda room_00_data,y
+    lda (playfield_row_ptr),y
 
     asl
     asl
@@ -306,7 +300,7 @@ playfield_prepare_row:
     sta playfield_left_pf2
 
     iny
-    lda room_00_data,y
+    lda (playfield_row_ptr),y
 
     lsr
     lsr
@@ -321,7 +315,7 @@ playfield_prepare_row:
 
 ; prepare right pf0
 
-    lda room_00_data,y
+    lda (playfield_row_ptr),y
     tax
     lda playfield_reverse_byte,x
 
@@ -331,13 +325,13 @@ playfield_prepare_row:
 ; prepare right pf1
 
     iny
-    lda room_00_data,y
+    lda (playfield_row_ptr),y
     sta playfield_right_pf1
 
 ; prepare right pf2
 
     iny
-    lda room_00_data,y
+    lda (playfield_row_ptr),y
     tax
     lda playfield_reverse_byte,x
     sta playfield_right_pf2
