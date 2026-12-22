@@ -247,6 +247,33 @@ playfield_prepare_row:
 
     rts
 
+
+; ========================================
+; left PF0 lookup table
+; reverses the high nibble
+; ========================================
+
+    align 256
+
+playfield_left_pf0_table:
+
+    ds.b 16, $00
+    ds.b 16, $80
+    ds.b 16, $40
+    ds.b 16, $C0
+    ds.b 16, $20
+    ds.b 16, $A0
+    ds.b 16, $60
+    ds.b 16, $E0
+    ds.b 16, $10
+    ds.b 16, $90
+    ds.b 16, $50
+    ds.b 16, $D0
+    ds.b 16, $30
+    ds.b 16, $B0
+    ds.b 16, $70
+    ds.b 16, $F0
+
 ; ========================================
 ; byte reversal lookup table
 ; ========================================

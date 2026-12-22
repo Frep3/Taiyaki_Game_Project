@@ -21,7 +21,17 @@ video_overscan_ticks = 33
 
     mac draw_left
 
-    lda ({2}),y
+
+    if {2} = 7
+
+    lda player_render_table,x
+
+    else
+
+    lda player_render_table+{2},x
+
+    endif
+
     sta grp0
 
     lda {1}
@@ -62,29 +72,25 @@ video_overscan_ticks = 33
 ; scanline 1 - prepare left pf0
 
     lda #$00
+    ldx player_render_index
     sta wsync
     sta vblank
 
-    draw_left {1}, player_line_ptr_0
+    draw_left {1}, 0
 
     lda room_00_data,y
-    lsr
-    lsr
-    lsr
     tax
+    lda playfield_left_pf0_table,x
+    sta {2}
 
     draw_right {1}
 
-    txa
-    lsr
-    tax
-    lda playfield_reverse_byte,x
-    sta {2}
-
 ; scanline 2 - prepare left pf1 high bits
 
+    ldx player_render_index
     sta wsync
-    draw_left {1}, player_line_ptr_1
+
+    draw_left {1}, 1
 
     lda room_00_data,y
     asl
@@ -99,8 +105,10 @@ video_overscan_ticks = 33
 
 ; scanline 3 - prepare left pf1 low bits
 
+    ldx player_render_index
     sta wsync
-    draw_left {1}, player_line_ptr_2
+
+    draw_left {1}, 2
 
     lda room_00_data,y
     lsr
@@ -117,30 +125,37 @@ video_overscan_ticks = 33
 
 ; scanline 4 - prepare left pf2 high bits
 
+    ldx player_render_index
     sta wsync
-    draw_left {1}, player_line_ptr_3
+
+    draw_left {1}, 3
 
     lda room_00_data,y
     asl
     asl
     asl
     asl
-    sta {2}+2
+    tax
 
     draw_right {1}
+
+    lda playfield_reverse_byte,x
+
+    sta {2}+2
 
     iny
 
 ; scanline 5 - combine and reverse left pf2
 
+    ldx player_render_index
     sta wsync
-    draw_left {1}, player_line_ptr_4
+
+    draw_left {1}, 4
 
     lda room_00_data,y
-    lsr
-    lsr
-    lsr
-    lsr
+    tax
+
+    lda playfield_left_pf0_table,x
     tax
 
     draw_right {1}
@@ -148,14 +163,14 @@ video_overscan_ticks = 33
     txa
     ora {2}+2
 
-    tax
-    lda playfield_reverse_byte,x
     sta {2}+2
 
 ; scanline 6 - prepare right pf0
 
+    ldx player_render_index
     sta wsync
-    draw_left {1}, player_line_ptr_5
+
+    draw_left {1}, 5
 
     lda room_00_data,y
     tax
@@ -170,8 +185,10 @@ video_overscan_ticks = 33
 
 ; scanline 7 - prepare right pf1
 
+    ldx player_render_index
     sta wsync
-    draw_left {1}, player_line_ptr_6
+
+    draw_left {1}, 6
 
     lda room_00_data,y
     sta {2}+4
@@ -181,10 +198,20 @@ video_overscan_ticks = 33
 
     draw_right {1}
 
+; advance sprite render index for the next row
+
+    lda player_render_index
+    clc
+    adc #8
+    sta player_render_index
+
 ; scanline 8 - prepare right pf2
 
+    ldx player_render_index
+    dex
     sta wsync
-    draw_left {1}, player_line_ptr_7
+
+    draw_left {1}, 7
 
     lda room_00_data,y
     tax
@@ -264,6 +291,7 @@ video_draw_frame:
     sta colubk
 
     jsr camera_transform_player
+    jsr player_prepare_render_index
     jsr player_set_position
     jsr playfield_begin_frame
     jsr playfield_prepare_buffers

@@ -4,12 +4,13 @@
 
 ; player attributes
 
-player_x        = $82
-player_y        = $83
-player_bottom   = $84
-player_graphics = $85
-player_x_screen = $c2
-player_y_screen = $c3
+player_x            = $82
+player_y            = $83
+player_bottom       = $84
+player_graphics     = $85
+player_x_screen     = $c2
+player_y_screen     = $c3
+player_render_index = $c7
 
 ; player rendering pointers
 ; two bytes per pointer
@@ -228,13 +229,33 @@ player_phase_offsets:
 
     dc.b 0, 0, 1, 1, 2, 2, 3, 4
 
+
+player_prepare_render_index:
+
+; calculate sprite visibility table index
+
+    lda player_y_screen
+    sec
+    sbc #$3f
+
+    sta player_render_index
+
+    rts
+
 ; visibility lookup table
 ; must remain page aligned
 
     align 256
 
+
+
 player_visibility_table:
 
-    ds.b 128, $00
+    ds.b 160, $00
     dc.b $ff
+    ds.b 95, $00
+
+player_render_table:
+    ds.b 128, $00
+    ds.b 8, $ff
     ds.b 127, $00
