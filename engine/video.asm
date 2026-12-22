@@ -11,7 +11,7 @@ video_partial_lines_remaining = $c8
 ; video constants
 
 video_visible_rows   = 24
-video_vblank_lines   = 26
+video_vblank_lines   = 35
 video_overscan_ticks = 33
 
 ; ========================================
@@ -308,7 +308,6 @@ video_draw_frame:
     jsr player_set_position
     jsr playfield_begin_frame
     jsr playfield_prepare_buffers
-    jsr player_begin_frame
 
     ldx #video_vblank_lines
 
