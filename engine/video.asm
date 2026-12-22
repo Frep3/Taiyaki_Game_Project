@@ -4,8 +4,9 @@
 
 ; video attributes
 
-video_bg_color       = $80
-video_rows_pairs_remaining = $92
+video_bg_color                = $80
+video_rows_pairs_remaining    = $92
+video_partial_lines_remaining = $c8
 
 ; video constants
 
@@ -228,16 +229,28 @@ video_overscan_ticks = 33
 ; partial scanline rendering macro
 ; ========================================
 
+; {1}: active playfield buffer
+; {2}: sprite scanline offset
+; {3}: timing compensation mode
+
     mac draw_partial_scanline
 
-    draw_left {1}, {2}
+    draw_left {1},{2}
+    inx
+    stx player_render_index
 
-    tya
-    nop
-    nop
-    nop
-    nop
+    if {3} = 1
+
     bit video_bg_color
+
+    else
+
+    nop
+    nop
+    nop
+
+    endif
+
 
     draw_right {1}
 
@@ -329,7 +342,7 @@ video_draw_first_partial_row:
     lda #$08
     sec
     sbc playfield_scrow_phase
-    tax
+    sta video_partial_lines_remaining
 
 ; calculate next map row offset
 
@@ -338,15 +351,17 @@ video_draw_first_partial_row:
     adc playfield_first_row_offset
     tay
 
+    ldx player_render_index
+
 video_partial_scanline_loop:
 
     lda #$00
     sta wsync
     sta vblank
 
-    draw_partial_scanline playfield_buffer_a, player_line_ptr_0
+    draw_partial_scanline playfield_buffer_a, 0, 0
 
-    dex
+    dec video_partial_lines_remaining
 
     bne video_partial_scanline_loop
 
@@ -384,7 +399,7 @@ video_draw_buffer_b:
 
 video_finish_full_rows:
 
-    ldx playfield_scrow_phase
+    ldy playfield_scrow_phase
     beq video_visible_end
 
 ; render remaining scanlines from buffer A
@@ -392,9 +407,10 @@ video_finish_full_rows:
 video_draw_last_partial_row:
 
     sta wsync
-    draw_partial_scanline playfield_buffer_a, player_line_ptr_0
+    ldx player_render_index
+    draw_partial_scanline playfield_buffer_a, 0, 1
 
-    dex
+    dey
     bne video_draw_last_partial_row
 
 ; ========================================
