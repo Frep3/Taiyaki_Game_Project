@@ -7,7 +7,7 @@ camera_y = $c1
 camera_x_hi = $97
 camera_y_hi = $98
 camera_max_x = (room_00_width*4)-160
-camera_max_y = (room_00_height*8)-192
+camera_max_y = (room_00_height*10)-192
 camera_min_x = 0
 camera_min_y = 0
 

@@ -32,6 +32,10 @@ playfield_right_pf0 = playfield_buffer_a+3
 playfield_right_pf1 = playfield_buffer_a+4
 playfield_right_pf2 = playfield_buffer_a+5
 
+; constants
+
+playfield_tile_height = 10
+
 ; ========================================
 ; playfield initialization
 ; ========================================
@@ -67,53 +71,32 @@ playfield_prepare_view:
     lda #<camera_max_y
     sec
     sbc camera_y
-    tax
+    sta playfield_first_row_offset
+
     lda #>camera_max_y
     sbc camera_y_hi
-    tay
-; calculate starting tile offset
-    txa
-    and #%00000111
-    sta playfield_scrow_phase_y
+    sta playfield_first_row_offset_hi
+    lda #0
+    ldx #16
 
-; divide vertical offset by 8
-; y = playfield_first_row_offset_hi
-; x = playfiel_first_row_offset
-    tya
-    lsr
-    tay
+playfield_divide_tile_height:
+    asl playfield_first_row_offset
+    rol playfield_first_row_offset_hi
+    rol
 
-    txa
-    ror
-    tax
+    cmp #playfield_tile_height
 
-    tya
-    lsr
-    tay
+    bcc playfield_divide_next_bit
 
-    txa
-    ror
-    tax
+    sbc #playfield_tile_height
 
-    tya
-    lsr
-    tay
+    inc playfield_first_row_offset
 
-    txa
-    ror
 
-    sta playfield_first_row_offset
-    sty playfield_first_row_offset_hi
-
-; calculate next playfield row offset
-
-    ldx playfield_room_stride
+playfield_divide_next_bit:
     dex
-
-    lda playfield_first_row_offset_hi
-    sta playfield_row_ptr_hi
-
-    lda playfield_first_row_offset
+    bne playfield_divide_tile_height
+    sta playfield_scrow_phase_y
 
 playfield_multiply_stride:
 
@@ -167,6 +150,15 @@ playfield_prepare_row_ptr:
     lda room_data_hi_table,x
     adc playfield_first_row_offset_hi
     sta playfield_row_ptr_hi
+
+    lda playfield_row_ptr
+    clc
+    adc playfield_collumn_offset
+    sta playfield_row_ptr
+    lda playfield_row_ptr_hi
+    adc #0
+    sta playfield_row_ptr_hi
+
 
     rts
 

@@ -4,14 +4,16 @@
 
 ; video attributes
 
-video_bg_color                = $80
-video_rows_pairs_remaining    = $92
-video_partial_lines_remaining = $c8
-video_next_row_index          = $9e
+video_bg_color              = $80
+video_rows_remaining        = $92
+video_last_partial_line     = $c8
+video_next_row_index        = $9e
 
 ; video constants
 
-video_visible_rows   = 24
+video_visible_lines  = 192
+video_visible_rows   = video_visible_lines / playfield_tile_height
+video_remainig_lines = video_visible_lines - (video_visible_rows * playfield_tile_height)
 video_vblank_ticks   = 43
 video_overscan_ticks = 38
 
@@ -110,13 +112,7 @@ video_overscan_ticks = 38
 
     iny
 
-    if {1} = playfield_buffer_b
-
-    dec video_rows_pairs_remaining
-
-
-    else
-    endif
+    dec video_rows_remaining
 
 ; scanline 3 - prepare left pf1 low bits
 
@@ -237,6 +233,21 @@ video_overscan_ticks = 38
 
     ldy video_next_row_index
 
+; scanline 9
+
+    sta wsync
+
+    stx player_render_index
+
+    draw_partial_scanline {1},0,1
+; scanline 10
+
+    sta wsync
+
+    stx player_render_index
+
+    draw_partial_scanline {1},0,1
+
     endm
 
 ; ========================================
@@ -331,9 +342,34 @@ video_draw_frame:
 ; visible area
 ; ========================================
 
-    lda #(video_visible_rows/2)
-    sta video_rows_pairs_remaining
+    lda #video_visible_rows
+    sta video_rows_remaining
 
+    lda playfield_scrow_phase_y
+    bne video_update_scrow_phase_y
+    lda #video_remainig_lines
+    sta video_last_partial_line
+
+    jmp video_prepare_second_row
+
+video_update_scrow_phase_y:
+
+    clc
+    adc #video_remainig_lines
+    cmp #playfield_tile_height
+    bcs video_wrap_last_partial
+
+    dec video_rows_remaining
+
+    jmp video_store_last_partial
+
+video_wrap_last_partial:
+    sbc #playfield_tile_height
+
+video_store_last_partial:
+    sta video_last_partial_line
+
+video_prepare_second_row:
 ; start preparing the second map row
 
     jsr playfield_increment_row_ptr
@@ -345,10 +381,10 @@ video_draw_frame:
 video_draw_first_partial_row:
 ; calculate remainig scanlines
 
-    lda #$08
+    lda #playfield_tile_height
     sec
     sbc playfield_scrow_phase_y
-    sta video_partial_lines_remaining
+    tay
 
 ; calculate next map row offset
 
@@ -371,7 +407,7 @@ video_partial_scanline_loop:
 
     draw_partial_scanline playfield_buffer_a, 0, 0
 
-    dec video_partial_lines_remaining
+    dey
 
     bne video_partial_scanline_loop
 
@@ -385,6 +421,9 @@ video_partial_scanline_loop:
 video_draw_buffer_a:
 
     draw_row playfield_buffer_a,playfield_buffer_b
+    lda video_rows_remaining
+    bne video_draw_buffer_b
+    jmp video_finish_after_a
 
 ; render buffer B and prepare buffer A
 
@@ -394,10 +433,32 @@ video_draw_buffer_b:
 
 ; check remaining row pairs
 
-    lda video_rows_pairs_remaining
-    beq video_finish_full_rows
+    lda video_rows_remaining
 
+    beq video_finish_after_b
     jmp video_draw_buffer_a
+
+video_finish_after_b:
+    ldy video_last_partial_line
+    beq video_visible_end
+video_draw_last_partial_a:
+    sta wsync
+    ldx player_render_index
+    draw_partial_scanline playfield_buffer_a, 0, 1
+    dey
+    bne video_draw_last_partial_a
+    jmp video_visible_end
+
+video_finish_after_a:
+    ldy video_last_partial_line
+    beq video_visible_end
+video_draw_last_partial_b:
+    sta wsync
+    ldx player_render_index
+    draw_partial_scanline playfield_buffer_b,0,1
+    dey
+    bne video_draw_last_partial_b
+    jmp video_draw_last_partial_b
 
 ; check for a remaining partial row
 
@@ -406,16 +467,6 @@ video_finish_full_rows:
     ldy playfield_scrow_phase_y
     beq video_visible_end
 
-; render remaining scanlines from buffer A
-
-video_draw_last_partial_row:
-
-    sta wsync
-    ldx player_render_index
-    draw_partial_scanline playfield_buffer_a, 0, 1
-
-    dey
-    bne video_draw_last_partial_row
 
 ; ========================================
 ; overscan

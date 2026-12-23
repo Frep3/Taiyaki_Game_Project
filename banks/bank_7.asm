@@ -2,6 +2,7 @@
 ; bank 7 field (engine)
 ; ========================================
 
+
     seg bank7
     bank_begin 7
 
@@ -59,7 +60,7 @@ reset:
 
     jsr player_init
     jsr camera_init
-    ldx #0
+    ldx #64
     ldy #32
     jsr camera_set_position
     jsr playfield_init
@@ -83,5 +84,5 @@ main_loop:
 
     jsr video_draw_frame
     jmp main_loop
-
+    echo "Bank 7 end: ", *
     bank_end 7
