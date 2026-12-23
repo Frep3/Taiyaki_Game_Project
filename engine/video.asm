@@ -10,192 +10,9 @@ video_rows_remaining = $92
 ; video constants
 
 video_visible_rows   = 24
-video_vblank_lines   = 26
+video_vblank_ticks   = 44
 video_overscan_ticks = 33
 
-; ========================================
-; playfield rendering macros
-; ========================================
-
-; {1}: active playfield buffer
-
-    mac draw_left
-
-    lda ({2}),y
-    sta grp0
-
-    lda {1}
-    sta pf0
-
-    lda {1}+1
-    sta pf1
-
-    lda {1}+2
-    sta pf2
-
-    endm
-
-    mac draw_right
-
-    lda {1}+3
-    sta pf0
-
-    lda {1}+4
-    sta pf1
-
-    lda {1}+5
-    sta pf2
-
-    endm
-
-; ========================================
-; row rendering macro
-; ========================================
-
-; {1}: active buffer
-; {2}: inactive buffer
-; Y: next map row offset
-; X: temporary lookup table index
-
-    mac draw_row
-
-; scanline 1 - prepare left pf0
-
-    lda #$00
-    sta wsync
-    sta vblank
-
-    draw_left {1}, player_line_ptr_0
-
-    lda room_00_data,y
-    lsr
-    lsr
-    lsr
-    tax
-
-    draw_right {1}
-
-    txa
-    lsr
-    tax
-    lda playfield_reverse_byte,x
-    sta {2}
-
-; scanline 2 - prepare left pf1 high bits
-
-    sta wsync
-    draw_left {1}, player_line_ptr_1
-
-    lda room_00_data,y
-    asl
-    asl
-    asl
-    asl
-    sta {2}+1
-
-    draw_right {1}
-
-    iny
-
-; scanline 3 - prepare left pf1 low bits
-
-    sta wsync
-    draw_left {1}, player_line_ptr_2
-
-    lda room_00_data,y
-    lsr
-    lsr
-    lsr
-    lsr
-    tax
-
-    draw_right {1}
-
-    txa
-    ora {2}+1
-    sta {2}+1
-
-; scanline 4 - prepare left pf2 high bits
-
-    sta wsync
-    draw_left {1}, player_line_ptr_3
-
-    lda room_00_data,y
-    asl
-    asl
-    asl
-    asl
-    sta {2}+2
-
-    draw_right {1}
-
-    iny
-
-; scanline 5 - combine and reverse left pf2
-
-    sta wsync
-    draw_left {1}, player_line_ptr_4
-
-    lda room_00_data,y
-    lsr
-    lsr
-    lsr
-    lsr
-    tax
-
-    draw_right {1}
-
-    txa
-    ora {2}+2
-
-    tax
-    lda playfield_reverse_byte,x
-    sta {2}+2
-
-; scanline 6 - prepare right pf0
-
-    sta wsync
-    draw_left {1}, player_line_ptr_5
-
-    lda room_00_data,y
-    tax
-    lda playfield_reverse_byte,x
-
-    and #%11110000
-    sta {2}+3
-
-    draw_right {1}
-
-    iny
-
-; scanline 7 - prepare right pf1
-
-    sta wsync
-    draw_left {1}, player_line_ptr_6
-
-    lda room_00_data,y
-    sta {2}+4
-
-    iny
-    nop
-
-    draw_right {1}
-
-; scanline 8 - prepare right pf2
-
-    sta wsync
-    draw_left {1}, player_line_ptr_7
-
-    lda room_00_data,y
-    tax
-    lda playfield_reverse_byte,x
-    sta {2}+5
-
-    draw_right {1}
-
-    iny
-
-    endm
 
 ; ========================================
 ; video initialization
@@ -240,6 +57,9 @@ video_draw_frame:
     lda #$02
     sta vblank
 
+    lda #video_vblank_ticks
+    sta TIM64T
+
     lda video_bg_color
     sta colubk
 
@@ -247,64 +67,17 @@ video_draw_frame:
     jsr playfield_begin_frame
     jsr player_begin_frame
 
-    ldx #video_vblank_lines
 
 video_vblank_loop:
 
-    sta wsync
+    bit INTIM
+    bpl video_vblank_loop
 
-    dex
-    bne video_vblank_loop
-
-; ========================================
-; visible area
-; ========================================
-
-    lda #video_visible_rows
-    sta video_rows_remaining
-
-; start preparing the second map row
-
-    ldy #room_00_stride
-
-; render buffer A and prepare buffer B
-
-video_draw_buffer_a:
-
-    draw_row playfield_buffer_a,playfield_buffer_b
-
-    dec video_rows_remaining
-
-    ; wrap the map offset before the last row
-    ; prepare the first row for the next frame
-
-    cpy #(room_00_height*room_00_stride)
-    bne video_draw_buffer_b
-
-    ldy #0
-
-; render buffer B and prepare buffer A
-
-video_draw_buffer_b:
-
-    draw_row playfield_buffer_b,playfield_buffer_a
-
-    dec video_rows_remaining
-    beq video_visible_end
-
-    jmp video_draw_buffer_a
+    jsr room_draw_visible
 
 ; ========================================
 ; overscan
 ; ========================================
-
-video_visible_end:
-
-    sta wsync
-
-    lda #$02
-    sta vblank
-
 ; start overscan timer
 
     lda #video_overscan_ticks

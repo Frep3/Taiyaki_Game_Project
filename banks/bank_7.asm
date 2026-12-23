@@ -12,9 +12,6 @@
     include "engine/collisions.asm"
     include "engine/physics.asm"
 
-    include "rooms/rooms.asm"
-    include "rooms/room_00.asm"
-
     include "entities/player.asm"
     include "entities/player_movement.asm"
 
@@ -54,7 +51,7 @@ reset:
 
     lda #MUSIC_ACTION
     jsr music_select
-    
+
     jsr player_init
     jsr playfield_init
     jsr input_init

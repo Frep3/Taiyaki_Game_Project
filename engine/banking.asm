@@ -2,13 +2,17 @@
 
 BANK_AUDIO      = $FFF4 ; bank 0
 BANK_ENGINE     = $FFFB ; bank 7
+BANK_ROOM       = $FFF6 ; bank 2
 
 ; fixed entry points
 
-music_init      = $FF00
-music_select    = music_init
-music_play      = $FF0A
-bank_reset      = $FFE0
+music_init         = $FF00
+music_select       = music_init
+music_play         = $FF0A
+bank_reset         = $FFE0
+room_draw_visible  = $FF14
+room_prepare_first = $FF1E
+room_read_byte     = $FF28
 
 ; ========================================
 ; bank initialization
@@ -43,6 +47,27 @@ bank_reset      = $FFE0
 
     endm
 
+; ========================================
+; room gateway
+; {1}: bank number
+; {2}: target suroutine
+; ========================================
+
+    mac room_gateway
+
+    bit BANK_ROOM
+
+    if {1} = 2
+    jsr {2}
+    else
+    ds 3, $EA
+    endif
+
+    bit BANK_ENGINE
+    rts
+
+    endm
+
 
 ; ========================================
 ; bank finalization
@@ -64,6 +89,20 @@ bank_reset      = $FFE0
 
     audio_gateway {1},music_init_impl
     audio_gateway {1},music_play_impl
+
+; room gateways
+
+    room_gateway {1},video_draw_visible
+    room_gateway {1},playfield_prepare_row
+
+; read room collision byte
+
+    bit BANK_ROOM
+    lda (room_collision_ptr),y
+    bit BANK_ENGINE
+    rts
+
+; common reset entry
 
     ds bank_reset-*, $FF
 

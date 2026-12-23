@@ -19,9 +19,7 @@
     bank_begin 1
     bank_end 1
 
-    seg bank2
-    bank_begin 2
-    bank_end 2
+    include "banks/bank_2.asm"
 
     seg bank3
     bank_begin 3

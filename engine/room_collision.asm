@@ -55,8 +55,8 @@ room_is_solid:
     and #7
     tax
 
-    lda room_bit_masks,x
-    and (room_collision_ptr),y
+    jsr room_read_byte
+    and room_bit_masks,x
     beq room_empty
 
 room_solid:
