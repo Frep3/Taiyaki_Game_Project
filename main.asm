@@ -5,6 +5,7 @@
     include "hardware/tia.inc"
     include "music/vcs.h"
     include "engine/banking.asm"
+    include "rooms/room_macros.asm"
 
 ; shared audio RAM
 

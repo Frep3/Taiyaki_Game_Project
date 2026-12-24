@@ -6,33 +6,32 @@
 ; playfield rendering macros
 ; ========================================
 
-; {1}: active playfield buffer
 
     mac draw_left
 
-    lda player_render_table+{2},x
+    lda player_render_table,x
     sta grp0
 
-    lda {1}
+    lda room_pf0_left_table,y
     sta pf0
 
-    lda {1}+1
+    lda room_pf1_left_table,y
     sta pf1
 
-    lda {1}+2
+    lda room_pf2_left_table,y
     sta pf2
 
     endm
 
     mac draw_right
 
-    lda {1}+3
+    lda room_pf0_right_table,y
     sta pf0
 
-    lda {1}+4
+    lda room_pf1_right_table,y
     sta pf1
 
-    lda {1}+5
+    lda room_pf2_right_table,y
     sta pf2
 
     endm
@@ -41,8 +40,6 @@
 ; row rendering macro
 ; ========================================
 
-; {1}: active buffer
-; {2}: inactive buffer
 ; Y: next map row offset
 ; X: temporary lookup table index
 
@@ -50,155 +47,108 @@
 
 ; scanline 1 - prepare left PF0
 
-    ldx player_render_index
     lda #$00
     sta wsync
     sta vblank
 
-    draw_left {1}, 0
+    draw_left
 
-    lda room_00_data,y
-    tax
-    lda playfield_left_pf0_table,x
-    sta {2}
+    nop
+    nop
 
-    draw_right {1}
+    draw_right
+
+    inx
 
 ; scanline 2 - prepare left PF1 high bits
 
-    ldx player_render_index
     sta wsync
 
-    draw_left {1}, 1
+    draw_left
 
-    lda room_00_data,y
-    asl
-    asl
-    asl
-    asl
-    sta {2}+1
+    nop
+    nop
 
-    draw_right {1}
+    draw_right
 
-    iny
-
-    dec video_rows_remaining
+    inx
 
 ; scanline 3 - prepare left PF1 low bits
 
-    ldx player_render_index
     sta wsync
 
-    draw_left {1}, 2
+    draw_left
 
-    lda room_00_data,y
-    lsr
-    lsr
-    lsr
-    lsr
-    tax
+    nop
+    nop
 
-    draw_right {1}
+    draw_right
 
-    txa
-    ora {2}+1
-    sta {2}+1
+    inx
 
 ; scanline 4 - prepare left PF2 high bits
 
-    ldx player_render_index
     sta wsync
 
-    draw_left {1}, 3
+    draw_left
 
-    lda room_00_data,y
-    asl
-    asl
-    asl
-    asl
-    tax
+    nop
+    nop
 
-    draw_right {1}
+    draw_right
 
-    lda playfield_reverse_byte,x
-    sta {2}+2
-
-    iny
+    inx
 
 ; scanline 5 - prepare and combine left PF2
 
-    ldx player_render_index
     sta wsync
 
-    draw_left {1}, 4
+    draw_left
 
-    lda room_00_data,y
-    tax
-    lda playfield_left_pf0_table,x
-    tax
+    nop
+    nop
 
-    draw_right {1}
+    draw_right
 
-    txa
-    ora {2}+2
-    sta {2}+2
-
+    inx
 ; scanline 6 - prepare right PF0
 
-    ldx player_render_index
     sta wsync
 
-    draw_left {1}, 5
+    draw_left
 
-    lda room_00_data,y
-    tax
-    lda playfield_reverse_byte,x
+    nop
+    nop
 
-    and #%11110000
-    sta {2}+3
+    draw_right
 
-    draw_right {1}
-
-    iny
+    inx
 
 ; scanline 7 - prepare right PF1
 
-    ldx player_render_index
     sta wsync
 
-    draw_left {1}, 6
+    draw_left
 
-    lda room_00_data,y
-    sta {2}+4
-
-    iny
+    nop
     nop
 
-    draw_right {1}
+    draw_right
 
-; advance sprite render index
-
-    lda player_render_index
-    clc
-    adc #8
-    sta player_render_index
+    inx
 
 ; scanline 8 - prepare right PF2
 
-    ldx player_render_index
-    dex
     sta wsync
 
-    draw_left {1}, 0
+    draw_left
 
-    lda room_00_data,y
-    tax
-    lda playfield_reverse_byte,x
-    sta {2}+5
+    nop
+    nop
 
-    draw_right {1}
+    draw_right
 
-    iny
+    inx
 
     endm
 
@@ -209,31 +159,17 @@
 video_draw_visible:
 
     lda #video_visible_rows
+    ldx player_render_index
     sta video_rows_remaining
 
-; start preparing the second map row
+video_draw_rows:
+    draw_row
 
-    ldy #room_00_stride
-
-; render buffer A and prepare buffer B
-
-video_draw_buffer_a:
-
-    draw_row playfield_buffer_a,playfield_buffer_b
-
-    cpy #(room_00_height*room_00_stride)
-    bne video_draw_buffer_b
-
-    ldy #0
-
-video_draw_buffer_b:
-
-    draw_row playfield_buffer_b,playfield_buffer_a
-
-    lda video_rows_remaining
+    iny
+    dec video_rows_remaining
     beq video_kernel_end
+    jmp video_draw_rows
 
-    jmp video_draw_buffer_a
 
 video_kernel_end:
     sta wsync

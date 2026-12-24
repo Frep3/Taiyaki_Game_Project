@@ -73,6 +73,9 @@ video_vblank_loop:
     bit INTIM
     bpl video_vblank_loop
 
+    ldx playfield_room
+    ldy room_render_base_table,x
+
     jsr room_draw_visible
 
 ; ========================================
