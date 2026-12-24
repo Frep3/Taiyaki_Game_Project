@@ -9,4 +9,3 @@ player_render_table:
 ; page crossing protection
 
     ds.b 7, $00
-p
