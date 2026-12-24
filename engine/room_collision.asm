@@ -223,7 +223,7 @@ room_query_read:
 
     clc
     adc room_query_x+1
-    sta room_collison_ptr+1
+    sta room_collision_ptr+1
 
 ; read byte using existing bank gateway
 
