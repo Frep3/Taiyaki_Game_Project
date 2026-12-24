@@ -99,7 +99,7 @@ video_vblank_loop:
 
 video_overscan_wait:
 
-    bit INTIM
+    bit TIMINT
     bpl video_overscan_wait
 
     sta wsync
