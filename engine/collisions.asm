@@ -456,17 +456,43 @@ collision_horizontal_edge_at:
 
 collision_grounded:
 
-    lda #(191+PLAYER_HEIGHT)
+; calculate point below player
+
+    lda player_y
     sec
-    sbc player_y
-    cmp #ROOM_PIXEL_HEIGHT
-    bcs collision_blocked
+    sbc #PLAYER_HEIGHT
+    sta room_query_y
 
-    sta collision_edge_y
+    lda player_y_hi
+    sbc #0
+    sta room_query_y+1
+
+; below room limits is solid
+
+    bcs collision_grounded_inside
+
+    sec
+    rts
+
+collision_grounded_inside:
+
+; fast boundary check for 8-pixel tiles
+
+    lda room_query_tile_height
+    cmp #8
+    bne collision_grounded_query
+
+    lda room_query_y
     and #7
-    bne collision_clear
+    cmp #7
+    beq collision_grounded_query
 
-    jmp collision_horizontal_edge
+    clc
+    rts
+
+collision_grounded_query:
+
+    jmp collision_world_check_horizontal_edge
 
 
 ; ========================================
