@@ -144,7 +144,7 @@ room_query_x_valid:
     bne room_query_invalid
 
     lda room_query_y
-    cmp room_query_tile_height
+    cmp room_query_height
     bcs room_query_invalid
 
 room_query_y_valid:
