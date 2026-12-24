@@ -321,9 +321,11 @@ collision_y_down:
 
 ; check tile boundary
 
-    lda room_query_y
-    and #7
-    cmp #7
+    jsr collision_world_y_phase
+
+    clc
+    adc #1
+    cmp room_query_tile_height
     bne collision_y_commit
 
     jmp collision_y_check
@@ -343,12 +345,6 @@ collision_y_up:
     adc #0
     sta collision_world_candidate+1
 
-; check tile boundary
-
-    lda collision_world_candidate
-    and #7
-    bne collision_y_commit
-
 ; calculate leading top edge
 
     lda collision_world_candidate
@@ -356,6 +352,12 @@ collision_y_up:
 
     lda collision_world_candidate+1
     sta room_query_y+1
+
+; check tile boundary
+
+    jsr collision_world_y_phase
+    cmp #0
+    bne collision_y_commit
 
 collision_y_check:
 
@@ -632,4 +634,58 @@ collision_world_horizontal_sample:
     pla
     sta room_query_y
 
+    rts
+
+; ========================================
+; calculate vertical tile phase
+;
+; A = world Y % tile height
+; ========================================
+
+collision_world_y_phase:
+
+; fast path for 8-pixel tiles
+
+    lda room_query_tile_height
+    cmp #8
+    bne collision_y_phase_generic
+
+    lda room_query_y
+    and #7
+    rts
+
+collision_y_phase_generic:
+
+; copy Y into scratch
+
+    lda room_query_y
+    sta room_query_x
+
+    lda room_query_y+1
+    sta room_query_x+1
+
+    lda #0
+    ldx #16
+
+collision_y_phase_loop:
+
+    asl room_query_x
+    rol room_query_x+1
+    rol
+
+    bcs collision_y_phase_subtract
+
+    cmp room_query_tile_height
+    bcc collision_y_phase_next
+
+collision_y_phase_subtract:
+
+    sbc room_query_tile_height
+
+collision_y_phase_next:
+
+    dex
+    bne collision_y_phase_loop
+
+    cmp #0
     rts
