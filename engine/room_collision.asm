@@ -216,6 +216,10 @@ room_query_next_row:
     sbc room_query_tile_height
     sta room_query_y
 
+    lda room_query_y+1
+    sbc #0
+    sta room_query_y+1
+
     lda room_query_x
     clc
     adc room_query_stride
