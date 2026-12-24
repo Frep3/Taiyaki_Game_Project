@@ -169,8 +169,18 @@ room_query_y_valid:
     sbc room_query_y+1
     sta room_query_y+1
 
+
 ; calculate bit index
 ; X = (pixel_x / 4) & 7
+
+    lda room_query_x
+    lsr
+    lsr
+    and #7
+    tax
+
+; calculate byte index
+; pixel_x / 32
 
     lsr room_query_x+1
     ror room_query_x
