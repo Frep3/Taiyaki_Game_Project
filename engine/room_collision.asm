@@ -160,7 +160,7 @@ room_query_y_valid:
 ; convert world Y to bitmap Y
 ; bitmap_y = height - world_y - 1
 
-    lda room_query_tile_height
+    lda room_query_height
     clc
     sbc room_query_y
     sta room_query_y
