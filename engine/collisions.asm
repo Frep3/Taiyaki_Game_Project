@@ -193,6 +193,12 @@ collision_horizontal_edge_at:
     jsr room_is_solid
     bcs collision_blocked
 
+; skip redundant sample when tile-aligned
+
+    lda collision_edge_x
+    and #3
+    beq collision_clear
+
 ; right edge
 
     lda collision_edge_x
