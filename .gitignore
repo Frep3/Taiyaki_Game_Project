@@ -427,5 +427,7 @@ FodyWeavers.xsd
 
 
 #THE BINARY GAME, RUN ./build.sh TO GENERATE IT
-game.bin
-game.lst
+
+*.bin
+*.lst
+*.sym
