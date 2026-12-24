@@ -138,6 +138,85 @@ collision_world_check_edge:
     sta room_query_x
     stx room_query_x+1
 
+; select fast path
+
+    lda room_query_width+1
+    ora room_query_height+1
+    bne collision_world_edge_generic
+
+    lda room_query_width
+    cmp #ROOM_PIXEL_WIDTH
+    bne collision_world_edge_generic
+
+    lda room_query_height
+    cmp #ROOM_PIXEL_HEIGHT
+    bne collision_world_edge_generic
+
+    lda room_query_stride
+    cmp #5
+    bne collision_world_edge_generic
+
+    lda room_query_tile_height
+    cmp #8
+    bne collision_world_edge_generic
+
+; validate coordinates
+
+    lda room_query_x+1
+    ora player_y_hi
+    bne collision_world_edge_fast_blocked
+
+    lda player_y
+    cmp #ROOM_PIXEL_HEIGHT
+    bcs collision_world_edge_fast_blocked
+
+    cmp #(PLAYER_HEIGHT-1)
+    bcc collision_world_edge_fast_blocked
+
+; top sample
+
+    lda #(ROOM_PIXEL_HEIGHT-1)
+    sec
+    sbc player_y
+    sta room_query_y
+
+    tay
+    ldx room_query_x
+
+    jsr room_is_solid
+    bcs collision_world_edge_fast_blocked
+
+; skip redundant sample when aligned
+
+    lda room_query_y
+    and #7
+    beq collision_world_edge_fast_empty
+
+; bottom sample
+
+    lda room_query_y
+    clc
+    adc #(PLAYER_HEIGHT-1)
+    tay
+
+    ldx room_query_x
+    jmp room_is_solid
+
+collision_world_edge_fast_empty:
+
+    clc
+    rts
+
+collision_world_edge_fast_blocked:
+
+    sec
+    rts
+
+collision_world_edge_generic:
+
+    lda room_query_x
+    ldx room_query_x+1
+
 ; preserve edge coordinates
 
     pha
