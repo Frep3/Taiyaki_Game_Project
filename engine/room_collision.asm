@@ -78,6 +78,24 @@ room_empty:
     clc
     rts
 
+room_query_set_geometry:
+
+    sta room_query_x
+    stx room_query_x+1
+
+    ldy #5
+
+room_query_copy_geometry:
+
+    lda (room_query_x),y
+    sta room_query_width,y
+
+    dey
+    bpl room_query_copy_geometry
+
+    rts
+
+
 room_row_offsets:
 
     dc.b 0,5,10,15,20,25,30,35
