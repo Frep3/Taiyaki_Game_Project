@@ -11,9 +11,18 @@ room_collision_ptr = $B6
 ; X = bitmap address high
 
 room_collision_set_bitmap:
+
     sta room_collision_ptr
     stx room_collision_ptr+1
+
+; TEST 16-bit COLLISION
+
+    ifconst ROOM_QUERY_SELFTEST
+        jsr room_query_selftest
+    endif
+
     rts
+
 ; X = pixel x
 ; Y = pixel y (top-down)
 ; Carry = solid
@@ -252,3 +261,103 @@ room_query_empty:
 
     clc
     rts
+
+    ifconst ROOM_QUERY_SELFTEST
+
+; {1}: world x
+; {2} world y
+; {3} expected collision
+
+    mac test_collision
+
+    lda #<{1}
+    sta room_query_x
+
+    lda #>{1}
+    sta room_query_x+1
+
+    lda #<{2}
+    sta room_query_y
+
+    lda #>{2}
+    sta room_query_y+1
+
+    jsr room_is_solid_world
+
+    if {3} = 1
+        bcs *+5
+    else
+        bcc *+5
+    endif
+
+    jmp room_query_test_fail
+
+    endm
+
+room_query_selftest:
+
+; preserve original bitmap pointer
+
+    lda room_collision_ptr
+    pha
+
+    lda room_collision_ptr+1
+    pha
+
+; simulated room: 320x280
+
+    lda #<320
+    sta room_query_width
+
+    lda #>320
+    sta room_query_width+1
+
+    lda #<280
+    sta room_query_height
+
+    lda #>280
+    sta room_query_height+1
+
+    lda #10
+    sta room_query_stride
+    sta room_query_tile_height
+
+; test 16-bit coordinates and offsets
+
+    test_collision 64,9,1
+    test_collision 68,9,0
+    test_collision 255,9,0
+    test_collision 256,9,1
+    test_collision 8,255,1
+    test_collision 8,256,1
+    test_collision 8,259,1
+    test_collision 8,260,0
+
+; test room boundaries
+
+    test_collision 320,100,1
+    test_collision 100,280,1
+    test_collision $FFFF,100,1
+
+room_query_test_pass:
+
+    ldx #$A5
+    jmp room_query_test_end
+
+room_query_test_fail:
+
+    ldx #$FF
+
+room_query_test_end:
+
+    pla
+    sta room_collision_ptr+1
+
+    pla
+    sta room_collision_ptr
+
+    stx room_query_x
+
+    rts
+
+    endif
