@@ -269,58 +269,106 @@ collision_world_edge_blocked:
 
 collision_move_y:
 
-    sta collision_target
+    sta collision_world_target
+    stx collision_world_target+1
 
 collision_y_loop:
 
-    lda player_y
-    cmp collision_target
-    beq collision_clear
+; compare current position with target
+
+    lda player_y_hi
+    cmp collision_world_target+1
+
     bcc collision_y_up
+    bne collision_y_down
 
-; move down
+    lda player_y
+    cmp collision_world_target
 
-    sec
-    sbc #1
-    sta collision_candidate
-
-    lda #(191+PLAYER_HEIGHT-1)
-    sec
-    sbc collision_candidate
-    sta collision_edge_y
-
-    and #7
-    bne collision_y_commit
-
-    jmp collision_y_check
-
-
-; move up
-
-collision_y_up:
+    bcc collision_y_up
+    bne collision_y_down
 
     clc
-    adc #1
-    sta collision_candidate
+    rts
 
-    lda #191
+; ========================================
+; move down
+; ========================================
+
+collision_y_down:
+
+    lda player_y
     sec
-    sbc collision_candidate
-    sta collision_edge_y
+    sbc #1
+    sta collision_world_candidate
 
+    lda player_y_hi
+    sbc #0
+    sta collision_world_candidate+1
+
+; calculate leading bottom edge
+
+    lda collision_world_candidate
+    sec
+    sbc #(PLAYER_HEIGHT-1)
+    sta room_query_y
+
+    lda collision_world_candidate+1
+    sbc #0
+    sta room_query_y+1
+
+    bcc collision_blocked
+
+; check tile boundary
+
+    lda room_query_y
     and #7
     cmp #7
     bne collision_y_commit
 
+    jmp collision_y_check
+
+; ========================================
+; move up
+; ========================================
+
+collision_y_up:
+
+    lda player_y
+    clc
+    adc #1
+    sta collision_world_candidate
+
+    lda player_y_hi
+    adc #0
+    sta collision_world_candidate+1
+
+; check tile boundary
+
+    lda collision_world_candidate
+    and #7
+    bne collision_y_commit
+
+; calculate leading top edge
+
+    lda collision_world_candidate
+    sta room_query_y
+
+    lda collision_world_candidate+1
+    sta room_query_y+1
+
 collision_y_check:
 
-    jsr collision_horizontal_edge
+    jsr collision_world_check_horizontal_edge
     bcs collision_blocked
 
 collision_y_commit:
 
-    lda collision_candidate
+    lda collision_world_candidate
     sta player_y
+
+    lda collision_world_candidate+1
+    sta player_y_hi
 
     jmp collision_y_loop
 
@@ -332,6 +380,45 @@ collision_blocked:
 collision_clear:
 
     clc
+    rts
+
+; ========================================
+; temporary standard room edge adapter
+; ========================================
+
+collision_world_check_horizontal_edge:
+
+    lda room_query_y+1
+    ora player_x_hi
+    bne collision_blocked
+
+    lda room_query_y
+    cmp #ROOM_PIXEL_HEIGHT
+    bcs collision_blocked
+
+; preserve candidate before legacy query
+
+    lda collision_world_candidate
+    pha
+
+    lda collision_world_candidate+1
+    pha
+
+    lda #(ROOM_PIXEL_HEIGHT-1)
+    sec
+    sbc room_query_y
+    sta collision_edge_y
+
+    jsr collision_horizontal_edge
+
+; restore candidate
+
+    pla
+    sta collision_world_candidate+1
+
+    pla
+    sta collision_world_candidate
+
     rts
 
 ; ========================================
