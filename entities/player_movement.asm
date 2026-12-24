@@ -10,14 +10,8 @@ PLAYER_X_MAX      = ROOM_PIXEL_WIDTH-PLAYER_WIDTH
 
 player_move_horizontal:
 
-    lda player_x_hi
-    bne player_move_done
-
     jsr player_horizontal_target
     bcc player_move_done
-
-    cpx #0
-    bne player_move_done
 
     jmp collision_move_x
 
