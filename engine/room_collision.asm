@@ -265,6 +265,10 @@ room_query_read:
 ; test bit
 
     tya
+    ifconst ROOM_QUERY_SELFTEST
+        sta room_query_x+1
+        stx room_query_y+1
+    endif
     and room_bit_masks,x
     beq room_query_empty
 
@@ -297,6 +301,7 @@ room_query_empty:
     sta room_query_y+1
 
     jsr room_is_solid_world
+    ldx #{4}
 
     if {3} = 1
         bcs *+5
@@ -318,6 +323,35 @@ room_query_selftest:
     lda room_collision_ptr+1
     pha
 
+    lda #160
+    sta room_query_width
+
+    lda #192
+    sta room_query_height
+
+    lda #0
+    sta room_query_width+1
+    sta room_query_height+1
+
+    lda #5
+    sta room_query_stride
+
+    lda #8
+    sta room_query_tile_height
+
+    test_collision 0,128,1,1
+    test_collision 80,128,0,2
+    test_collision 64,95,1,3
+    test_collision 64,96,0,4
+
+; use existing ROM tables as a test bitmap
+
+    lda #<playfield_reverse_byte
+    sta room_collision_ptr
+
+    lda #>playfield_reverse_byte
+    sta room_collision_ptr+1
+
 ; simulated room: 320x280
 
     lda #<320
@@ -338,20 +372,20 @@ room_query_selftest:
 
 ; test 16-bit coordinates and offsets
 
-    test_collision 64,9,1
-    test_collision 68,9,0
-    test_collision 255,9,0
-    test_collision 256,9,1
-    test_collision 8,255,1
-    test_collision 8,256,1
-    test_collision 8,259,1
-    test_collision 8,260,0
+    test_collision 64,9,1,5
+    test_collision 68,9,0,6
+    test_collision 255,9,0,7
+    test_collision 256,9,1,8
+    test_collision 8,255,1,9
+    test_collision 8,256,1,10
+    test_collision 8,259,1,11
+    test_collision 8,260,0,12
 
 ; test room boundaries
 
-    test_collision 320,100,1
-    test_collision 100,280,1
-    test_collision $FFFF,100,1
+    test_collision 320,100,1,13
+    test_collision 100,280,1,14
+    test_collision $FFFF,100,1,15
 
 room_query_test_pass:
 
@@ -360,6 +394,7 @@ room_query_test_pass:
 
 room_query_test_fail:
 
+    stx room_query_y
     ldx #$FF
 
 room_query_test_end:
