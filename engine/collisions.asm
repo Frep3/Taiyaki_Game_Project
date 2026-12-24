@@ -383,45 +383,6 @@ collision_clear:
     rts
 
 ; ========================================
-; temporary standard room edge adapter
-; ========================================
-
-collision_world_check_horizontal_edge:
-
-    lda room_query_y+1
-    ora player_x_hi
-    bne collision_blocked
-
-    lda room_query_y
-    cmp #ROOM_PIXEL_HEIGHT
-    bcs collision_blocked
-
-; preserve candidate before legacy query
-
-    lda collision_world_candidate
-    pha
-
-    lda collision_world_candidate+1
-    pha
-
-    lda #(ROOM_PIXEL_HEIGHT-1)
-    sec
-    sbc room_query_y
-    sta collision_edge_y
-
-    jsr collision_horizontal_edge
-
-; restore candidate
-
-    pla
-    sta collision_world_candidate+1
-
-    pla
-    sta collision_world_candidate
-
-    rts
-
-; ========================================
 ; vertical edge checks
 ; ========================================
 
@@ -506,3 +467,143 @@ collision_grounded:
     bne collision_clear
 
     jmp collision_horizontal_edge
+
+
+; ========================================
+; temporary standard room edge adapter
+; ========================================
+
+collision_world_check_horizontal_edge:
+
+; select fast path
+
+    lda room_query_width+1
+    ora room_query_height+1
+    bne collision_world_horizontal_generic
+
+    lda room_query_width
+    cmp #ROOM_PIXEL_WIDTH
+    bne collision_world_horizontal_generic
+
+    lda room_query_height
+    cmp #ROOM_PIXEL_HEIGHT
+    bne collision_world_horizontal_generic
+
+    lda room_query_stride
+    cmp #5
+    bne collision_world_horizontal_generic
+
+    lda room_query_tile_height
+    cmp #8
+    bne collision_world_horizontal_generic
+
+    lda room_query_y+1
+    ora player_x_hi
+    bne collision_world_horizontal_blocked
+
+    lda room_query_y
+    cmp #ROOM_PIXEL_HEIGHT
+    bcs collision_world_horizontal_blocked
+
+; preserve candidate before legacy query
+
+    lda collision_world_candidate
+    pha
+
+    lda collision_world_candidate+1
+    pha
+
+    lda #(ROOM_PIXEL_HEIGHT-1)
+    sec
+    sbc room_query_y
+    sta collision_edge_y
+
+    jsr collision_horizontal_edge
+
+; restore candidate
+
+    pla
+    sta collision_world_candidate+1
+
+    pla
+    sta collision_world_candidate
+
+    rts
+
+
+; ========================================
+; generic horizontal edge query
+; ========================================
+
+collision_world_horizontal_generic:
+
+; left sample
+
+    lda #0
+    jsr collision_world_horizontal_sample
+    bcs collision_world_horizontal_blocked
+
+; middle sample
+
+    lda #4
+    jsr collision_world_horizontal_sample
+    bcs collision_world_horizontal_blocked
+
+; skip redundant sample when aligned (3 time that i said this (i think))
+
+    lda player_x
+    and #3
+    beq collision_world_horizontal_empty
+
+; right sample
+
+    lda #(PLAYER_WIDTH-1)
+    jmp collision_world_horizontal_sample
+
+collision_world_horizontal_blocked:
+
+    sec
+    rts
+
+collision_world_horizontal_empty:
+
+    clc
+    rts
+
+; ========================================
+; sample horizontal edge
+;
+; A = horizontal offset
+; ========================================
+
+collision_world_horizontal_sample:
+
+    clc
+    adc player_x
+    sta room_query_x
+
+    lda player_x_hi
+    adc #0
+    sta room_query_x+1
+
+    bcs collision_world_horizontal_blocked
+
+; preserve world Y
+
+    lda room_query_y
+    pha
+
+    lda room_query_y+1
+    pha
+
+    jsr room_is_solid_world
+
+; restore world Y
+
+    pla
+    sta room_query_y+1
+
+    pla
+    sta room_query_y
+
+    rts
