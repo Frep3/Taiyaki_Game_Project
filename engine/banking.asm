@@ -11,7 +11,6 @@ music_select       = music_init
 music_play         = $FF0A
 bank_reset         = $FFE0
 room_draw_visible  = $FF14
-room_prepare_first = $FF1E
 room_read_byte     = $FF28
 
 ; ========================================
@@ -50,7 +49,7 @@ room_read_byte     = $FF28
 ; ========================================
 ; room gateway
 ; {1}: bank number
-; {2}: target suroutine
+; {2}: target subroutine
 ; ========================================
 
     mac room_gateway
@@ -93,7 +92,7 @@ room_read_byte     = $FF28
 ; room gateways
 
     room_gateway {1},video_draw_visible
-    room_gateway {1},playfield_prepare_row
+    ds 10, $EA
 
 ; read room collision byte
 
