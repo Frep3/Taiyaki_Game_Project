@@ -63,6 +63,10 @@ reset:
     ldx #>room_00_data
     jsr room_collision_set_bitmap
 
+    lda #<room_00_collision_geometry
+    ldx #>room_00_collision_geometry
+    jsr room_query_set_geometry
+
     jsr physics_init
 
     lda #$46
@@ -74,5 +78,14 @@ main_loop:
 
     jsr video_draw_frame
     jmp main_loop
+
+; room collision geometry
+
+room_00_collision_geometry:
+
+    dc.w room_00_width*4
+    dc.w room_00_height*8
+    dc.b room_00_stride
+    dc.b 8
 
     bank_end 7

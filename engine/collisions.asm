@@ -2,10 +2,12 @@
 ; player collision solver
 ; ========================================
 
-collision_target    = $B8
-collision_candidate = $B9
-collision_edge_x    = $BA
-collision_edge_y    = $BB
+collision_target          = $B8
+collision_candidate       = $B9
+collision_edge_x          = $BA
+collision_edge_y          = $BB
+collision_world_target    = collision_target
+collision_world_candidate = collision_edge_x
 
 ; ========================================
 ; horizontal collision
@@ -15,58 +17,249 @@ collision_edge_y    = $BB
 
 collision_move_x:
 
-    sta collision_target
+    sta collision_world_target
+    stx collision_world_target+1
 
 collision_x_loop:
 
-    lda player_x
-    cmp collision_target
-    beq collision_clear
+; compare current position with target
+
+    lda player_x_hi
+    cmp collision_world_target+1
+
     bcc collision_x_right
+    bne collision_x_left
 
+    lda player_x
+    cmp collision_world_target
+
+    bcc collision_x_right
+    bne collision_x_left
+
+    clc
+    rts
+
+; ========================================
 ; move left
+; ========================================
 
+collision_x_left:
+
+    lda player_x
     sec
     sbc #1
-    sta collision_candidate
+    sta collision_world_candidate
 
+    lda player_x_hi
+    sbc #0
+    sta collision_world_candidate+1
+
+; check tile boundary
+
+    lda collision_world_candidate
     and #3
     cmp #3
+
     bne collision_x_commit
 
-    lda collision_candidate
-    sta collision_edge_x
+; leading left edge
+
+    lda collision_world_candidate
+    ldx collision_world_candidate+1
 
     jmp collision_x_check
 
-; move_right
+; ========================================
+; move right
+; ========================================
 
 collision_x_right:
 
+    lda player_x
     clc
     adc #1
-    sta collision_candidate
+    sta collision_world_candidate
 
+    lda player_x_hi
+    adc #0
+    sta collision_world_candidate+1
+
+; check tile boundary
+
+    lda collision_world_candidate
     and #3
     cmp #1
+
     bne collision_x_commit
 
-    lda collision_candidate
+; leading right edge
+
+    lda collision_world_candidate
     clc
     adc #(PLAYER_WIDTH-1)
-    sta collision_edge_x
+    tay
+
+    lda collision_world_candidate+1
+    adc #0
+    tax
+
+    tya
 
 collision_x_check:
 
-    jsr collision_vertical_edge
-    bcs collision_blocked
+    jsr collision_world_check_edge
+    bcs collision_x_blocked
 
 collision_x_commit:
 
-    lda collision_candidate
+    lda collision_world_candidate
     sta player_x
 
+    lda collision_world_candidate+1
+    sta player_x_hi
+
     jmp collision_x_loop
+
+collision_x_blocked:
+
+    sec
+    rts
+
+
+; ========================================
+; check vertical hitbox edge
+;
+; A = edge X low
+; X = edge X high
+; ========================================
+
+collision_world_check_edge:
+
+    sta room_query_x
+    stx room_query_x+1
+
+; select fast path
+
+    lda room_query_width+1
+    ora room_query_height+1
+    bne collision_world_edge_generic
+
+    lda room_query_width
+    cmp #ROOM_PIXEL_WIDTH
+    bne collision_world_edge_generic
+
+    lda room_query_height
+    cmp #ROOM_PIXEL_HEIGHT
+    bne collision_world_edge_generic
+
+    lda room_query_stride
+    cmp #5
+    bne collision_world_edge_generic
+
+    lda room_query_tile_height
+    cmp #8
+    bne collision_world_edge_generic
+
+; validate coordinates
+
+    lda room_query_x+1
+    ora player_y_hi
+    bne collision_world_edge_fast_blocked
+
+    lda player_y
+    cmp #ROOM_PIXEL_HEIGHT
+    bcs collision_world_edge_fast_blocked
+
+    cmp #(PLAYER_HEIGHT-1)
+    bcc collision_world_edge_fast_blocked
+
+; top sample
+
+    lda #(ROOM_PIXEL_HEIGHT-1)
+    sec
+    sbc player_y
+    sta room_query_y
+
+    tay
+    ldx room_query_x
+
+    jsr room_is_solid
+    bcs collision_world_edge_fast_blocked
+
+; skip redundant sample when aligned
+
+    lda room_query_y
+    and #7
+    beq collision_world_edge_fast_empty
+
+; bottom sample
+
+    lda room_query_y
+    clc
+    adc #(PLAYER_HEIGHT-1)
+    tay
+
+    ldx room_query_x
+    jmp room_is_solid
+
+collision_world_edge_fast_empty:
+
+    clc
+    rts
+
+collision_world_edge_fast_blocked:
+
+    sec
+    rts
+
+collision_world_edge_generic:
+
+    lda room_query_x
+    ldx room_query_x+1
+
+; preserve edge coordinates
+
+    pha
+    txa
+    pha
+
+; top sample
+
+    lda player_y
+    sta room_query_y
+
+    lda player_y_hi
+    sta room_query_y+1
+
+    jsr room_is_solid_world
+
+; restore edge coordinates
+
+    pla
+    sta room_query_x+1
+
+    pla
+    sta room_query_x
+
+    bcs collision_world_edge_blocked
+
+; bottom sample
+
+    lda player_y
+    sec
+    sbc #(PLAYER_HEIGHT-1)
+    sta room_query_y
+
+    lda player_y_hi
+    sbc #0
+    sta room_query_y+1
+
+    jmp room_is_solid_world
+
+collision_world_edge_blocked:
+
+    sec
+    rts
 
 ; ========================================
 ; vertical collision

@@ -78,6 +78,24 @@ room_empty:
     clc
     rts
 
+room_query_set_geometry:
+
+    sta room_query_x
+    stx room_query_x+1
+
+    ldy #5
+
+room_query_copy_geometry:
+
+    lda (room_query_x),y
+    sta room_query_width,y
+
+    dey
+    bpl room_query_copy_geometry
+
+    rts
+
+
 room_row_offsets:
 
     dc.b 0,5,10,15,20,25,30,35
@@ -148,6 +166,39 @@ room_query_x_valid:
     bcs room_query_invalid
 
 room_query_y_valid:
+
+    lda room_query_width+1
+    ora room_query_height+1
+    bne room_query_generic
+
+    lda room_query_width
+    cmp #ROOM_PIXEL_WIDTH
+    bne room_query_generic
+
+    lda room_query_height
+    cmp #ROOM_PIXEL_HEIGHT
+    bne room_query_generic
+
+    lda room_query_stride
+    cmp #5
+    bne room_query_generic
+
+    lda room_query_tile_height
+    cmp #8
+    bne room_query_generic
+
+; convert world Y to bitmap Y
+
+    lda #(ROOM_PIXEL_HEIGHT-1)
+    sec
+    sbc room_query_y
+    tay
+
+    ldx room_query_x
+
+    jmp room_is_solid
+
+room_query_generic:
 
 ; validate tile geometry
 

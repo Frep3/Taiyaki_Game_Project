@@ -4,6 +4,9 @@
 
 ; player attributes
 
+
+player_x_hi = $95
+player_y_hi = $96
 player_x            = $82
 player_y            = $83
 player_bottom       = $84
@@ -37,6 +40,12 @@ player_init:
     sec
     sbc #PLAYER_HEIGHT
     sta player_bottom
+
+; initialize high bytes
+
+    lda #0
+    sta player_x_hi
+    sta player_y_hi
 
 ; configure color
 
@@ -72,6 +81,8 @@ player_begin_frame:
 ; ========================================
 ; horizontal positioning
 ; ========================================
+
+    align 256
 
 player_set_position:
 

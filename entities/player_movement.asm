@@ -10,6 +10,24 @@ PLAYER_X_MAX      = ROOM_PIXEL_WIDTH-PLAYER_WIDTH
 
 player_move_horizontal:
 
+    jsr player_horizontal_target
+    bcc player_move_done
+
+    jmp collision_move_x
+
+player_move_done:
+
+    rts
+
+; ========================================
+; calculate horizontal target
+; A = low byte
+; X = high byte
+; Carry set = movement requested
+; ========================================
+
+player_horizontal_target:
+
     lda input_state
     and #(INPUT_LEFT | INPUT_RIGHT)
 
@@ -19,6 +37,7 @@ player_move_horizontal:
     cmp #INPUT_RIGHT
     beq player_move_right
 
+    clc
     rts
 
 ; move left
@@ -27,37 +46,72 @@ player_move_left:
     lda player_x
     sec
     sbc #PLAYER_MOVE_SPEED
-    bcc player_move_min
+    tay
 
-    cmp #PLAYER_X_MIN
-    bcs player_move_store
+    lda player_x_hi
+    sbc #0
+    bcc player_target_zero
 
-player_move_min:
-
-    lda #PLAYER_X_MIN
-    jmp player_move_store
+    tax
+    jmp player_target_ready
 
 ; move right
 player_move_right:
 
+; calculate room width minus player width
+
+    lda room_query_width
+    sec
+    sbc #PLAYER_WIDTH
+    sta room_query_x
+
+    lda room_query_width+1
+    sbc #0
+    sta room_query_x+1
+
+    bcc player_target_zero
+
+; calculate target
+
     lda player_x
     clc
     adc #PLAYER_MOVE_SPEED
-    bcs player_move_max
+    tay
 
-    cmp #(PLAYER_X_MAX + 1)
-    bcc player_move_store
+    lda player_x_hi
+    adc #0
+    tax
 
-player_move_max:
+    bcs player_target_max
 
-    lda #PLAYER_X_MAX
+; check horizontal boundaries
 
-; commit horizontal position
+    cpx room_query_x+1
+    bcc player_target_ready
+    bne player_target_max
 
-player_move_store:
+    cpy room_query_x
+    bcc player_target_ready
 
-    jmp collision_move_x
+player_target_max:
 
+    lda room_query_x
+    ldx room_query_x+1
+    sec
+    rts
+
+player_target_zero:
+
+    lda #0
+    ldx #0
+    sec
+    rts
+
+player_target_ready:
+
+    tya
+    sec
+    rts
 
 player_jump_update:
 
