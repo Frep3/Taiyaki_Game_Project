@@ -56,14 +56,10 @@ physics_velocity_ready:
 
 ; rise
 
-    clc
-    adc player_y
-    cmp #(PLAYER_Y_MAX+1)
+    jsr physics_vertical_target
     bcc physics_move_up
 
-    lda #PLAYER_Y_MAX
     jsr collision_move_y
-
     jmp physics_stop_vertical
 
 physics_move_up:
@@ -77,18 +73,10 @@ physics_move_up:
 
 physics_fall:
 
-    clc
-    adc player_y
-    bcc physics_floor_limit
+    jsr physics_vertical_target
+    bcc physics_move_down
 
-    cmp #PLAYER_Y_MIN
-    bcs physics_move_down
-
-physics_floor_limit:
-
-    lda #PLAYER_Y_MIN
     jsr collision_move_y
-
     jmp physics_land
 
 physics_move_down:
@@ -131,4 +119,91 @@ physics_sync_bottom:
 
 physics_done:
 
+    rts
+
+; ========================================
+; calculate 16-bit vertical target
+;
+; A = low byte
+; X = high bute
+; Carry set = clamped
+; Carry clear = valid target
+; ========================================
+
+physics_vertical_target:
+
+    lda player_vy
+    bmi physics_target_down
+
+; positive velocity
+
+    clc
+    adc player_y
+    tay
+
+    lda player_y_hi
+    adc #0
+    tax
+
+    bcs physics_target_ceiling
+
+; validate upper bound
+
+    cpx room_query_height+1
+    bcc physics_target_ready
+    bne physics_target_ceiling
+
+    cpy room_query_height
+    bcc physics_target_ready
+
+physics_target_ceiling:
+
+    lda room_query_height
+    sec
+    sbc #1
+    tay
+
+    lda room_query_height+1
+    sbc #1
+    tay
+
+    lda room_query_height+1
+    sbc #0
+    tax
+
+    tya
+    sec
+    rts
+
+; negative velocity
+
+physics_target_down:
+
+    clc
+    adc player_y
+    tay
+
+    lda player_y_hi
+    adc #$FF
+
+    bcc physics_target_floor
+
+    tax
+    bne physics_target_ready
+
+    cpy #PLAYER_Y_MIN
+    bcs physics_target_ready
+
+physics_target_floor:
+
+    lda #PLAYER_Y_MIN
+    ldx #0
+
+    sec
+    rts
+
+physics_target_ready:
+
+    tya
+    clc
     rts
