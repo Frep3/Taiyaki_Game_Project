@@ -82,6 +82,8 @@ player_begin_frame:
 ; horizontal positioning
 ; ========================================
 
+    align 256
+
 player_set_position:
 
     lda player_x
