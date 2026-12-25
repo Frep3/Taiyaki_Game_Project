@@ -80,6 +80,10 @@ video_draw_frame:
     jsr enemy_begin_frame
     jsr enemy_prepare_graphics
 
+    ldx #0
+    ldy playfield_room
+    jsr enemy_prepare_render_rows
+
 
 ; Wait for the VBLANK timer, then pass the room's first row in Y.
 

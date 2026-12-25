@@ -2,17 +2,6 @@
 ; enemy module (P1)
 ; ==================================================
 
-; Enemy state and render metadata
-
-enemy_x                   = $86
-enemy_y                   = $87
-enemy_type                = $88
-
-; Legacy event state retained to preserve the current frame preparation timing.
-enemy_render_next         = $89
-enemy_render_end          = $8a
-enemy_event_graphics      = $8b
-
 ; Render-table indices used by the buffered kernel.
 enemy_buffer_first_row    = $8c
 enemy_buffer_previous_row = $8d
@@ -21,6 +10,16 @@ enemy_buffer_previous_row = $8d
 
 enemy_height = 8
 enemy_width  = 8
+enemy_max_count = 5
+
+; enemy attributes
+
+enemy_count = $86
+
+enemy_x    = $BE
+enemy_y    = enemy_x+enemy_max_count
+enemy_type = enemy_y+enemy_max_count
+enemy_previous_rows = $87
 
 ; Shared scratch RAM: two eight-line P1 graphics buffers
 
@@ -38,6 +37,13 @@ enemy_init:
 
     lda #$00
     sta enemy_type
+    sta enemy_type+1
+    sta enemy_type+2
+    sta enemy_type+3
+    sta enemy_type+4
+
+    lda #5
+    sta enemy_count
 
 ; Enable P1 vertical delay (GRP0 writes latch P1 graphics).
     lda #$01
@@ -45,10 +51,31 @@ enemy_init:
 
 ; set start position
 
+
     lda #$70
     sta enemy_x
-    lda #$60
+    lda #$a0
     sta enemy_y
+
+    lda #$70
+    sta enemy_x+1
+    lda #$80
+    sta enemy_y+1
+
+    lda #$70
+    sta enemy_x+2
+    lda #$60
+    sta enemy_y+2
+
+    lda #$70
+    sta enemy_x+3
+    lda #$40
+    sta enemy_y+3
+
+    lda #$70
+    sta enemy_x+4
+    lda #$20
+    sta enemy_y+4
 
 ; set color
     lda #$4E
@@ -102,23 +129,9 @@ enemy_coarse_positioning:
 ; ========================================
 
 enemy_begin_frame:
-    lda #$ff
-    sta enemy_event_graphics
     lda #0
     sta grp1
     sta grp0
-
-; Legacy event window retained until timing-safe cleanup.
-
-    lda #191
-    sec
-    sbc enemy_y
-    clc
-    adc player_render_index
-    sta enemy_render_next
-    clc
-    adc #enemy_height
-    sta enemy_render_end
 
     rts
 
@@ -192,5 +205,39 @@ enemy_prepare_graphics:
     sec
     sbc #1
     sta enemy_buffer_previous_row
+
+    rts
+;
+
+enemy_prepare_render_rows:
+
+    lda #$ff
+    sta enemy_previous_rows
+    sta enemy_previous_rows+1
+    sta enemy_previous_rows+2
+    sta enemy_previous_rows+3
+    sta enemy_previous_rows+4
+
+enemy_prepare_render_rows_loop:
+
+    lda #190
+    sec
+    sbc enemy_y,x
+
+    lsr
+    lsr
+    lsr
+
+    clc
+    adc room_render_base_table,y
+
+    sec
+    sbc #1
+
+    sta enemy_previous_rows,x
+
+    inx
+    cpx enemy_count
+    bcc enemy_prepare_render_rows_loop
 
     rts

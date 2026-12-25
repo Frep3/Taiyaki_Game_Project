@@ -88,6 +88,11 @@
 
     draw_enemy_buffer {1},1
 
+    if {1} = 2
+        lda enemy_previous_rows+1
+        sta enemy_buffer_previous_row
+    endif
+
 ; Scanline 3
 
     sta wsync
@@ -138,6 +143,10 @@
     draw_right
 
     draw_enemy_buffer {1},3
+    if {1} = 2
+        lda enemy_previous_rows+2
+        sta enemy_previous_rows+1
+    endif
 
 ; Scanline 5
 
@@ -151,6 +160,11 @@
 
     draw_enemy_buffer {1},4
 
+    if {1} = 2
+        lda enemy_previous_rows+3
+        sta enemy_previous_rows+2
+    endif
+
 ; Scanline 6
 
     sta wsync
@@ -163,6 +177,11 @@
 
     draw_enemy_buffer {1},5
 
+    if {1} = 2
+        lda enemy_previous_rows+4
+        sta enemy_previous_rows+3
+    endif
+
 ; Scanline 7
 
     sta wsync
@@ -174,6 +193,11 @@
     draw_right
 
     draw_enemy_buffer {1},6
+
+    if {1} = 2
+        lda #$ff
+        sta enemy_previous_rows+4
+    endif
 
 
 ; Scanline 8
