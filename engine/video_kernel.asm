@@ -47,18 +47,15 @@
 
 ; scanline 1 - prepare left PF0
 
-    lda #$00
-    sta wsync
-    sta vblank
+    iny
 
     draw_left
 
-    nop
-    nop
+    inx
 
     draw_right
 
-    inx
+    draw_enemy 0
 
 ; scanline 2 - prepare left PF1 high bits
 
@@ -66,12 +63,11 @@
 
     draw_left
 
-    nop
-    nop
+    inx
 
     draw_right
 
-    inx
+    draw_enemy 0
 
 ; scanline 3 - prepare left PF1 low bits
 
@@ -79,12 +75,11 @@
 
     draw_left
 
-    nop
-    nop
+    inx
 
     draw_right
 
-    inx
+    draw_enemy 1
 
 ; scanline 4 - prepare left PF2 high bits
 
@@ -92,12 +87,11 @@
 
     draw_left
 
-    nop
-    nop
+    inx
 
     draw_right
 
-    inx
+    draw_enemy 0
 
 ; scanline 5 - prepare and combine left PF2
 
@@ -105,24 +99,23 @@
 
     draw_left
 
-    nop
-    nop
+    inx
 
     draw_right
 
-    inx
+    draw_enemy 0
+
 ; scanline 6 - prepare right PF0
 
     sta wsync
 
     draw_left
 
-    nop
-    nop
+    inx
 
     draw_right
 
-    inx
+    draw_enemy 1
 
 ; scanline 7 - prepare right PF1
 
@@ -130,12 +123,12 @@
 
     draw_left
 
-    nop
-    nop
+    inx
 
     draw_right
 
-    inx
+    draw_enemy 0
+
 
 ; scanline 8 - prepare right PF2
 
@@ -143,12 +136,36 @@
 
     draw_left
 
-    nop
-    nop
+    inx
 
     draw_right
 
-    inx
+    draw_enemy 0
+
+    endm
+
+    mac draw_enemy
+
+    cpx enemy_render_next
+    bne .no_event
+
+    lda enemy_event_graphics
+    sta grp1
+
+    inc enemy_event_graphics
+    if {1} = 1
+    jmp .enemy_render_done
+    endif
+
+.no_event:
+    if {1} = 1
+    lda enemy_event_graphics
+    bne .enemy_render_done
+    lda enemy_render_end
+    sta enemy_render_next
+    endif
+
+.enemy_render_done:
 
     endm
 
@@ -158,20 +175,31 @@
 
 video_draw_visible:
 
-    lda #video_visible_rows
+    tya
+    clc
+    adc #(video_visible_rows - 1)
+    sta video_last_row
+
     ldx player_render_index
-    sta video_rows_remaining
+
+    dey
+
+    lda #$00
+    sta wsync
+    sta vblank
 
 video_draw_rows:
+
     draw_row
 
-    iny
-    dec video_rows_remaining
+    cpy video_last_row
     beq video_kernel_end
+
+    sta wsync
     jmp video_draw_rows
 
-
 video_kernel_end:
+
     sta wsync
     lda #$02
     sta vblank

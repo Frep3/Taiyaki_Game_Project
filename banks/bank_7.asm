@@ -15,6 +15,7 @@
     include "rooms/room_tables.asm"
 
     include "entities/player.asm"
+    include "entities/enemy.asm"
     include "entities/player_movement.asm"
 
 ; queue sound effect
@@ -55,6 +56,7 @@ reset:
     jsr music_select
 
     jsr player_init
+    jsr enemy_init
     jsr playfield_init
     jsr input_init
 

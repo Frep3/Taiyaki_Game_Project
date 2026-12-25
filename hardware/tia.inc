@@ -25,12 +25,14 @@ ctrlpf  = $0a
 
 ; player size
 nusiz0  = $04
+nusiz1  = $05
 
 ; player mirror
 refp0   = $0b
 
 ; vertical delay
 vdelp0  = $25
+vdelp1  = $26
 
 ; player pose
 
@@ -45,4 +47,6 @@ grp1    = $1c
 ; horizontal motion
 
 hmp0    = $20
+hmp1    = $21
 hmove   = $2a
+hmclr   = $2b

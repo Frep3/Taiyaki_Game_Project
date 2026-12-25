@@ -5,7 +5,7 @@
 ; video attributes
 
 video_bg_color       = $80
-video_rows_remaining = $92
+video_last_row       = $92
 
 ; video constants
 
@@ -63,9 +63,18 @@ video_draw_frame:
     lda video_bg_color
     sta colubk
 
+; sprite positionig
+
     jsr player_set_position
+    jsr enemy_set_position
+
+    sta wsync
+    sta hmove
+
+; begin frames
     jsr playfield_begin_frame
     jsr player_begin_frame
+    jsr enemy_begin_frame
 
 
 video_vblank_loop:

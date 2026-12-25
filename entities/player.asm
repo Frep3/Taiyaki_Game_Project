@@ -101,9 +101,4 @@ player_coarse_positioning:
 
     sta resp0
 
-; apply horizontal motion
-
-    sta wsync
-    sta hmove
-
     rts
