@@ -16,6 +16,7 @@
 
     include "entities/player.asm"
     include "entities/enemy.asm"
+    include "entities/enemy_graphics.asm"
     include "entities/player_movement.asm"
 
 ; queue sound effect

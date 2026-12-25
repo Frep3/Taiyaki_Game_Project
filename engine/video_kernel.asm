@@ -2,6 +2,26 @@
 ; kernel module
 ; ============================================================
 
+
+
+; ========================================
+; enemy rendering macro
+; ========================================
+; {1}: render mode
+; {2}: scanline index
+
+    mac draw_enemy_buffer
+    if {1} = 1
+    lda enemy_graphics_buffer_upper+{2}
+    sta grp1
+    else
+    if {1} = 2
+    lda enemy_graphics_buffer_lower+{2}
+    sta grp1
+    endif
+    endif
+    endm
+
 ; ========================================
 ; playfield rendering macros
 ; ========================================
@@ -47,15 +67,13 @@
 
 ; scanline 1 - prepare left PF0
 
-    iny
-
     draw_left
 
     inx
 
     draw_right
 
-    draw_enemy 0
+    draw_enemy_buffer {1},0
 
 ; scanline 2 - prepare left PF1 high bits
 
@@ -67,7 +85,7 @@
 
     draw_right
 
-    draw_enemy 0
+    draw_enemy_buffer {1},1
 
 ; scanline 3 - prepare left PF1 low bits
 
@@ -79,7 +97,32 @@
 
     draw_right
 
-    draw_enemy 1
+    draw_enemy_buffer {1},2
+
+    if {1} = 0
+    cpy enemy_buffer_previous_row
+    bne .no_update
+    lda #<video_draw_rows_upper
+    sta video_next_kernel_ptr
+
+    lda #>video_draw_rows_upper
+    sta video_next_kernel_ptr_hi
+.no_update:
+    else
+    if {1} = 1
+    lda #<video_draw_rows_lower
+    sta video_next_kernel_ptr
+
+    lda #>video_draw_rows_lower
+    sta video_next_kernel_ptr_hi
+    else
+    lda #<video_draw_rows_normal
+    sta video_next_kernel_ptr
+
+    lda #>video_draw_rows_normal
+    sta video_next_kernel_ptr_hi
+    endif
+    endif
 
 ; scanline 4 - prepare left PF2 high bits
 
@@ -91,7 +134,7 @@
 
     draw_right
 
-    draw_enemy 0
+    draw_enemy_buffer {1},3
 
 ; scanline 5 - prepare and combine left PF2
 
@@ -103,7 +146,7 @@
 
     draw_right
 
-    draw_enemy 0
+    draw_enemy_buffer {1},4
 
 ; scanline 6 - prepare right PF0
 
@@ -115,7 +158,7 @@
 
     draw_right
 
-    draw_enemy 1
+    draw_enemy_buffer {1},5
 
 ; scanline 7 - prepare right PF1
 
@@ -127,7 +170,7 @@
 
     draw_right
 
-    draw_enemy 0
+    draw_enemy_buffer {1},6
 
 
 ; scanline 8 - prepare right PF2
@@ -140,7 +183,7 @@
 
     draw_right
 
-    draw_enemy 0
+    draw_enemy_buffer {1},7
 
     endm
 
@@ -169,6 +212,15 @@
 
     endm
 
+    mac finish_draw_row
+    cpy video_last_row
+    bne .next_row
+    jmp video_kernel_end
+
+.next_row:
+    iny
+    jmp (video_next_kernel_ptr)
+    endm
 ; ========================================
 ; visible area
 ; ========================================
@@ -182,22 +234,27 @@ video_draw_visible:
 
     ldx player_render_index
 
-    dey
-
+    lda #<video_draw_rows_normal
+    sta video_next_kernel_ptr
+    lda #>video_draw_rows_normal
+    sta video_next_kernel_ptr_hi
     lda #$00
     sta wsync
     sta vblank
-
-video_draw_rows:
-
-    draw_row
-
-    cpy video_last_row
-    beq video_kernel_end
-
+video_draw_rows_normal_body:
+    draw_row 0
+    finish_draw_row
+video_draw_rows_normal:
     sta wsync
-    jmp video_draw_rows
-
+    jmp video_draw_rows_normal_body
+video_draw_rows_upper:
+    sta wsync
+    draw_row 1
+    finish_draw_row
+video_draw_rows_lower:
+    sta wsync
+    draw_row 2
+    finish_draw_row
 video_kernel_end:
 
     sta wsync

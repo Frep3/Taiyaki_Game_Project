@@ -4,8 +4,10 @@
 
 ; video attributes
 
-video_bg_color       = $80
-video_last_row       = $92
+video_bg_color           = $80
+video_last_row           = $92
+video_next_kernel_ptr    = $8e
+video_next_kernel_ptr_hi = $8f
 
 ; video constants
 
@@ -75,6 +77,7 @@ video_draw_frame:
     jsr playfield_begin_frame
     jsr player_begin_frame
     jsr enemy_begin_frame
+    jsr enemy_prepare_graphics
 
 
 video_vblank_loop:
