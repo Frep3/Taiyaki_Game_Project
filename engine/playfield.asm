@@ -31,7 +31,7 @@ playfield_init:
     rts
 
 ; ========================================
-; frame initialization
+; Clear playfield registers before visible rendering
 ; ========================================
 
 playfield_begin_frame:

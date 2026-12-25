@@ -1,3 +1,6 @@
+; Room metadata indexed by playfield_room (bank 7).
+; Bank ID, render-table row base and packed collision bitmap address.
+
 room_bank_table:
 
     dc.b 2

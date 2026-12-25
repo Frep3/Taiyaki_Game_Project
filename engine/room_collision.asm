@@ -27,7 +27,7 @@ room_is_solid:
     cpy #ROOM_PIXEL_HEIGHT
     bcs room_solid
 
-; row offset
+; Tile row index (eight scanlines per row)
 
     tya
     lsr
@@ -35,7 +35,7 @@ room_is_solid:
     lsr
     tay
 
-; byte index
+; Packed bitmap byte offset (eight four-pixel columns per byte)
 
     txa
     lsr

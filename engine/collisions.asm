@@ -39,7 +39,7 @@ collision_x_loop:
 
     jmp collision_x_check
 
-; move_right
+; move right
 
 collision_x_right:
 

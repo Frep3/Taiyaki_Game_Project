@@ -1,15 +1,19 @@
 ; ==================================================
-; player module
-; ==================================================]
+; enemy module (P1)
+; ==================================================
 
-; enemy attributes
+; Enemy state and render metadata
 
 enemy_x                   = $86
 enemy_y                   = $87
 enemy_type                = $88
+
+; Legacy event state retained to preserve the current frame preparation timing.
 enemy_render_next         = $89
 enemy_render_end          = $8a
 enemy_event_graphics      = $8b
+
+; Render-table indices used by the buffered kernel.
 enemy_buffer_first_row    = $8c
 enemy_buffer_previous_row = $8d
 
@@ -18,19 +22,24 @@ enemy_buffer_previous_row = $8d
 enemy_height = 8
 enemy_width  = 8
 
-; buffer references
+; Shared scratch RAM: two eight-line P1 graphics buffers
 
 enemy_graphics_buffer       = engine_scratch
 enemy_graphics_buffer_upper = enemy_graphics_buffer
 enemy_graphics_buffer_lower = enemy_graphics_buffer+8
 
+; ========================================
+; Enemy initialization
+; ========================================
+
 enemy_init:
-; set type
+
+; Set type
 
     lda #$00
     sta enemy_type
 
-; set mirrorring
+; Enable P1 vertical delay (GRP0 writes latch P1 graphics).
     lda #$01
     sta vdelp1
 
@@ -52,6 +61,10 @@ enemy_init:
 
 
     rts
+
+; ========================================
+; Horizontal positioning (VBLANK)
+; ========================================
 
 enemy_set_position:
     lda enemy_x
@@ -78,11 +91,15 @@ enemy_coarse_positioning:
 
     sta resp1
 
-; apply horizontal motion
+; Synchronize before returning; the frame routine applies shared HMOVE.
 
     sta wsync
 
     rts
+
+; ========================================
+; Frame initialization (VBLANK)
+; ========================================
 
 enemy_begin_frame:
     lda #$ff
@@ -90,6 +107,9 @@ enemy_begin_frame:
     lda #0
     sta grp1
     sta grp0
+
+; Legacy event window retained until timing-safe cleanup.
+
     lda #191
     sec
     sbc enemy_y
@@ -101,6 +121,10 @@ enemy_begin_frame:
     sta enemy_render_end
 
     rts
+
+; ========================================
+; Shared buffer preparation (VBLANK)
+; ========================================
 
 enemy_clear_buffer:
     ldx #$0f
@@ -116,6 +140,9 @@ enemy_clear_buffer_loop:
 enemy_prepare_graphics:
     jsr enemy_clear_buffer
 
+; Convert enemy Y to the preceding visible scanline for VDELP1.
+; Top-edge clipping is not handled by this routine yet.
+
     lda #190
     sec
     sbc enemy_y
@@ -127,6 +154,8 @@ enemy_prepare_graphics:
     tya
     and #%00000111
     tax
+
+; Select an eight-byte sprite by type. X is the destination phase.
 
     lda enemy_type
     asl
@@ -150,11 +179,15 @@ enemy_prepare_graphics:
     lda enemy_sprite_table+7,y
     sta enemy_graphics_buffer+7,x
 
+; Convert relative tile row to the room's render-table index.
+
     ldx playfield_room
     lda room_render_base_table,x
     clc
     adc enemy_buffer_first_row
     sta enemy_buffer_first_row
+
+; Schedule the upper kernel one tile row before its graphics.
 
     sec
     sbc #1

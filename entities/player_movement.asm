@@ -1,5 +1,5 @@
 ; ========================================
-; horizontal player movement
+; Player movement and jump input
 ; ========================================
 
 PLAYER_WIDTH      = 8
@@ -58,6 +58,8 @@ player_move_store:
 
     jmp collision_move_x
 
+
+; Jump handling (grounded player and newly pressed fire).
 
 player_jump_update:
 

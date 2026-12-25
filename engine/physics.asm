@@ -12,7 +12,7 @@ player_vy       = $B4
 player_grounded = $B5
 
 ; ========================================
-; physics intialization
+; physics initialization
 ; ========================================
 
 physics_init:

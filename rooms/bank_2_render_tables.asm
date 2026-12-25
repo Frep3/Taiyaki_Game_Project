@@ -1,8 +1,9 @@
 ; ==================================================
-; bank 2 rooms render metadata
+; Bank 2 preconverted playfield render tables
 ; ==================================================
 
-
+; Six register planes; each room contributes 24 rows to every plane.
+; Keep indexed reads within pages when adding rooms.
 
     align 256
 

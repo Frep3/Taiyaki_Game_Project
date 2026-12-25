@@ -1,5 +1,5 @@
 ; ========================================
-; bank 7 field (engine)
+; Bank 7 - engine and game logic
 ; ========================================
 
     seg bank7
@@ -26,9 +26,7 @@ play_sfx:
     sta sfx_pos
     rts
 
-; initialization
-
-; select gameplay soundtrack
+; Legacy pre-reset soundtrack selection (not part of the reset entry).
 
     lda #MUSIC_ACTION
     jsr music_select

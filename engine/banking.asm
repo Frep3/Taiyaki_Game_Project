@@ -36,9 +36,9 @@ room_read_byte     = $FF28
     bit BANK_AUDIO
 
     if {1} = 0
-      jsr {2}
+        jsr {2}
     else
-      ds 3, $EA ; ea sports, it's in the game
+        ds 3, $EA ; Preserve the gateway layout in non-audio banks.
     endif
 
     bit BANK_ENGINE
@@ -57,9 +57,9 @@ room_read_byte     = $FF28
     bit BANK_ROOM
 
     if {1} = 2
-    jsr {2}
+        jsr {2}
     else
-    ds 3, $EA
+        ds 3, $EA
     endif
 
     bit BANK_ENGINE
@@ -76,15 +76,13 @@ room_read_byte     = $FF28
     mac bank_end
 
     if * > music_init
-      echo "Bank overflow: ", {1}
-      err
+        echo "Bank overflow: ", {1}
+        err
     endif
 
     ds music_init-*, $FF
 
-; common reset entry
-
-; audio gateways
+; Fixed-address audio gateways
 
     audio_gateway {1},music_init_impl
     audio_gateway {1},music_play_impl
@@ -92,7 +90,7 @@ room_read_byte     = $FF28
 ; room gateways
 
     room_gateway {1},video_draw_visible
-    ds 10, $EA
+    ds 10, $EA ; Reserved gateway slot ($FF1E-$FF27).
 
 ; read room collision byte
 

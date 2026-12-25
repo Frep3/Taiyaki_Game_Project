@@ -1,24 +1,23 @@
 ; ============================================================
-; kernel module
+; visible scanline kernel (bank 2)
 ; ============================================================
-
-
 
 ; ========================================
 ; enemy rendering macro
 ; ========================================
-; {1}: render mode
-; {2}: scanline index
+; {1}: 0 = playfield/P0 only, 1 = upper P1 buffer, 2 = lower P1 buffer
+; {2}: scanline index within the tile row (0-7)
+; VDELP1 latches this byte on the next GRP0 write.
 
     mac draw_enemy_buffer
     if {1} = 1
-    lda enemy_graphics_buffer_upper+{2}
-    sta grp1
+        lda enemy_graphics_buffer_upper+{2}
+        sta grp1
     else
-    if {1} = 2
-    lda enemy_graphics_buffer_lower+{2}
-    sta grp1
-    endif
+        if {1} = 2
+            lda enemy_graphics_buffer_lower+{2}
+            sta grp1
+        endif
     endif
     endm
 
@@ -60,22 +59,24 @@
 ; row rendering macro
 ; ========================================
 
-; Y: next map row offset
-; X: temporary lookup table index
+; {1}: render mode (0 = normal, 1 = upper, 2 = lower)
+; Y: current room render-table row index (constant for all eight lines)
+; X: P0 graphics index (advanced once per scanline)
+; Entry follows WSYNC. Schedule the next kernel on scanline 3.
 
     mac draw_row
 
-; scanline 1 - prepare left PF0
+; Scanline 1
 
     draw_left
 
-    inx
+    inx                         ; Advance P0 between left and right writes.
 
     draw_right
 
     draw_enemy_buffer {1},0
 
-; scanline 2 - prepare left PF1 high bits
+; Scanline 2
 
     sta wsync
 
@@ -87,7 +88,7 @@
 
     draw_enemy_buffer {1},1
 
-; scanline 3 - prepare left PF1 low bits
+; Scanline 3
 
     sta wsync
 
@@ -99,32 +100,34 @@
 
     draw_enemy_buffer {1},2
 
+; Prepare the next tile-row entry while there is time left in this scanline.
+
     if {1} = 0
-    cpy enemy_buffer_previous_row
-    bne .no_update
-    lda #<video_draw_rows_upper
-    sta video_next_kernel_ptr
+        cpy enemy_buffer_previous_row
+        bne .keep_next_kernel
+        lda #<video_draw_row_upper
+        sta video_next_kernel_ptr
 
-    lda #>video_draw_rows_upper
-    sta video_next_kernel_ptr_hi
-.no_update:
+        lda #>video_draw_row_upper
+        sta video_next_kernel_ptr_hi
+.keep_next_kernel:
     else
-    if {1} = 1
-    lda #<video_draw_rows_lower
-    sta video_next_kernel_ptr
+        if {1} = 1
+            lda #<video_draw_row_lower
+            sta video_next_kernel_ptr
 
-    lda #>video_draw_rows_lower
-    sta video_next_kernel_ptr_hi
-    else
-    lda #<video_draw_rows_normal
-    sta video_next_kernel_ptr
+            lda #>video_draw_row_lower
+            sta video_next_kernel_ptr_hi
+        else
+            lda #<video_draw_row_normal
+            sta video_next_kernel_ptr
 
-    lda #>video_draw_rows_normal
-    sta video_next_kernel_ptr_hi
+            lda #>video_draw_row_normal
+            sta video_next_kernel_ptr_hi
+        endif
     endif
-    endif
 
-; scanline 4 - prepare left PF2 high bits
+; Scanline 4
 
     sta wsync
 
@@ -136,7 +139,7 @@
 
     draw_enemy_buffer {1},3
 
-; scanline 5 - prepare and combine left PF2
+; Scanline 5
 
     sta wsync
 
@@ -148,7 +151,7 @@
 
     draw_enemy_buffer {1},4
 
-; scanline 6 - prepare right PF0
+; Scanline 6
 
     sta wsync
 
@@ -160,7 +163,7 @@
 
     draw_enemy_buffer {1},5
 
-; scanline 7 - prepare right PF1
+; Scanline 7
 
     sta wsync
 
@@ -173,7 +176,7 @@
     draw_enemy_buffer {1},6
 
 
-; scanline 8 - prepare right PF2
+; Scanline 8
 
     sta wsync
 
@@ -187,43 +190,26 @@
 
     endm
 
-    mac draw_enemy
-
-    cpx enemy_render_next
-    bne .no_event
-
-    lda enemy_event_graphics
-    sta grp1
-
-    inc enemy_event_graphics
-    if {1} = 1
-    jmp .enemy_render_done
-    endif
-
-.no_event:
-    if {1} = 1
-    lda enemy_event_graphics
-    bne .enemy_render_done
-    lda enemy_render_end
-    sta enemy_render_next
-    endif
-
-.enemy_render_done:
-
-    endm
+; Advance the room row and dispatch before the next WSYNC.
+; The destination entry is responsible for WSYNC.
 
     mac finish_draw_row
     cpy video_last_row
-    bne .next_row
+    bne .continue_row
     jmp video_kernel_end
 
-.next_row:
+.continue_row:
     iny
     jmp (video_next_kernel_ptr)
     endm
+
 ; ========================================
 ; visible area
 ; ========================================
+
+; Entry: Y = first render-table row for the selected room.
+; Prepare the first normal row before unblanking the display.
+; The initial normal body skips its entry WSYNC (already synchronized).
 
 video_draw_visible:
 
@@ -234,27 +220,38 @@ video_draw_visible:
 
     ldx player_render_index
 
-    lda #<video_draw_rows_normal
+    lda #<video_draw_row_normal
     sta video_next_kernel_ptr
-    lda #>video_draw_rows_normal
+    lda #>video_draw_row_normal
     sta video_next_kernel_ptr_hi
     lda #$00
     sta wsync
     sta vblank
-video_draw_rows_normal_body:
+
+video_draw_row_normal_body:
     draw_row 0
     finish_draw_row
-video_draw_rows_normal:
+
+; Subsequent normal rows enter here, before WSYNC.
+
+video_draw_row_normal:
     sta wsync
-    jmp video_draw_rows_normal_body
-video_draw_rows_upper:
+    jmp video_draw_row_normal_body
+
+; Active P1 buffer halves, each with its own specialized row body.
+
+video_draw_row_upper:
     sta wsync
     draw_row 1
     finish_draw_row
-video_draw_rows_lower:
+
+video_draw_row_lower:
     sta wsync
     draw_row 2
     finish_draw_row
+
+; Blank the display before returning through the room gateway.
+
 video_kernel_end:
 
     sta wsync

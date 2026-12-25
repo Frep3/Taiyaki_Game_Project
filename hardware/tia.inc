@@ -1,8 +1,8 @@
 ;====================================
-;VIDEO CONSTANTS
+; TIA WRITE REGISTERS
 ;====================================
 
-; vetical sync and blank
+; vertical sync and blank
 
 vsync   = $00
 vblank  = $01
@@ -15,7 +15,7 @@ colup1  = $07
 colupf  = $08
 colubk  = $09
 
-; play field
+; playfield
 
 pf0     = $0d
 pf1     = $0e
@@ -34,12 +34,12 @@ refp0   = $0b
 vdelp0  = $25
 vdelp1  = $26
 
-; player pose
+; player position reset strobes
 
 resp0   = $10
 resp1   = $11
 
-; player grafics
+; player graphics
 
 grp0    = $1b
 grp1    = $1c

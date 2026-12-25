@@ -1,5 +1,5 @@
 ; ========================================
-; bank 0 field ( Music Player, Tracks and SFX )
+; Bank 0 - music player, tracks and SFX
 ; ========================================
 
     seg bank0

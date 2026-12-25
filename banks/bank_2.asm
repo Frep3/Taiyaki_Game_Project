@@ -1,5 +1,5 @@
 ; ================================================
-; bank 2 field (image)
+; Bank 2 - room data and visible rendering
 ; ================================================
     seg bank2
     bank_begin 2

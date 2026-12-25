@@ -1,6 +1,6 @@
     processor 6502
 
-; harware definition
+; Hardware definitions and shared assembly macros
 
     include "hardware/tia.inc"
     include "music/vcs.h"
@@ -15,13 +15,17 @@
 ; bank 0 - audio
     include "banks/bank_0.asm"
 
-; reserved banks
+; Bank 1 reserved
 
     seg bank1
     bank_begin 1
     bank_end 1
 
+; Bank 2 - room data and visible rendering
+
     include "banks/bank_2.asm"
+
+; Banks 3-6 reserved
 
     seg bank3
     bank_begin 3

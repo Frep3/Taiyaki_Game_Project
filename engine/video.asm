@@ -65,7 +65,7 @@ video_draw_frame:
     lda video_bg_color
     sta colubk
 
-; sprite positionig
+; Position P0 and P1, then apply shared horizontal motion.
 
     jsr player_set_position
     jsr enemy_set_position
@@ -73,12 +73,15 @@ video_draw_frame:
     sta wsync
     sta hmove
 
-; begin frames
+; Prepare playfield, player and enemy graphics during VBLANK.
+; P0's render index must be initialized before the legacy P1 event state.
     jsr playfield_begin_frame
     jsr player_begin_frame
     jsr enemy_begin_frame
     jsr enemy_prepare_graphics
 
+
+; Wait for the VBLANK timer, then pass the room's first row in Y.
 
 video_vblank_loop:
 
@@ -120,6 +123,8 @@ video_overscan_wait:
     sta wsync
 
     rts
+
+; Legacy WSYNC loop (not called by the timer-based frame path).
 
 video_overscan_loop:
 
