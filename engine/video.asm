@@ -1,20 +1,19 @@
 ; ========================================
-; video module
+; Video module (bank 7)
 ; ========================================
 
-; video attributes
+; Video attributes and next tile-row kernel pointer
 
 video_bg_color           = $80
 video_last_row           = $92
 video_next_kernel_ptr    = $8e
 video_next_kernel_ptr_hi = $8f
 
-; video constants
+; Frame timing constants (NTSC; 24 eight-line visible rows)
 
 video_visible_rows   = 24
 video_vblank_ticks   = 43
 video_overscan_ticks = 33
-
 
 ; ========================================
 ; video initialization
@@ -42,7 +41,7 @@ video_set_background:
 
 video_draw_frame:
 
-; vertical synchronization
+; Vertical synchronization (three scanlines)
 
     lda #$02
     sta vsync
@@ -54,7 +53,7 @@ video_draw_frame:
     lda #$00
     sta vsync
 
-; vertical blank
+; Vertical blank: start the RIOT timer before frame preparation.
 
     lda #$02
     sta vblank
@@ -74,7 +73,7 @@ video_draw_frame:
     sta hmove
 
 ; Prepare playfield, player and enemy graphics during VBLANK.
-; P0's render index must be initialized before the legacy P1 event state.
+; Rebuild P1 graphics and both scheduling queues before entering bank 2.
     jsr playfield_begin_frame
     jsr player_begin_frame
     jsr enemy_begin_frame
@@ -85,6 +84,9 @@ video_draw_frame:
     jsr enemy_prepare_render_rows
     jsr enemy_prepare_horizontal
 
+; Conventional HMOVE has completed. Set all object motion registers to
+; the neutral value for Late HMOVE ($80, not $00) in the visible kernel.
+
     lda #$80
     sta hmp0
     sta hmp1
@@ -92,8 +94,9 @@ video_draw_frame:
     sta hmm1
     sta hmbl
 
-
-; Wait for the VBLANK timer, then pass the room's first row in Y.
+; Poll INTIM at a fixed scanline phase. WSYNC must be a write here.
+; This keeps frame timing independent of the number of active enemies.
+; Pass the room's first render-table row in Y to the bank 2 gateway.
 
 video_vblank_loop:
     sta wsync
@@ -109,7 +112,7 @@ video_vblank_loop:
 ; ========================================
 ; overscan
 ; ========================================
-; start overscan timer
+; Start the overscan timer before audio and gameplay updates.
 
     lda #video_overscan_ticks
     sta TIM64T
@@ -119,14 +122,14 @@ video_vblank_loop:
 
     jsr music_play
 
-; gameplay update during overscan
+; Gameplay update during overscan; shared scratch RAM is available here.
 
     jsr input_update
     jsr player_move_horizontal
     jsr player_jump_update
     jsr physics_update
 
-; overscan synchronization
+; Overscan synchronization
 
 video_overscan_wait:
 

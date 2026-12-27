@@ -44,7 +44,9 @@ resp1   = $11
 grp0    = $1b
 grp1    = $1c
 
-; horizontal motion
+; Horizontal motion (P0, P1, M0, M1, ball)
+; The high nibble selects motion; HMOVE applies it to all five objects.
+; Neutral is $00 for conventional HMOVE, $80 for the Late HMOVE kernel.
 
 hmp0    = $20
 hmp1    = $21

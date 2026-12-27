@@ -1,25 +1,31 @@
 ; ==================================================
-; enemy module (P1)
+; Enemy module (P1)
 ; ==================================================
 
-; Render-table indices used by the buffered kernel.
+; Current buffered row and next vertical scheduling event ($8C-$8D).
 enemy_buffer_first_row    = $8c
 enemy_buffer_previous_row = $8d
 
-; enemy constants
+; Enemy constants
 
-enemy_height = 8
-enemy_width  = 8
+enemy_height    = 8
+enemy_width     = 8
 enemy_max_count = 5
 
-; enemy attributes
+; Persistent enemy state: five entries per array, indexed top to bottom.
+; The current renderer expects 1-5 enemies, already in descending Y order.
 
 enemy_count = $86
 
-enemy_x    = $BE
-enemy_y    = enemy_x+enemy_max_count
-enemy_type = enemy_y+enemy_max_count
-enemy_horizontal = enemy_type+enemy_max_count
+enemy_x          = $BE
+enemy_y          = enemy_x+enemy_max_count
+enemy_type       = enemy_y+enemy_max_count
+
+; Frame-local queues, rebuilt in VBLANK and shifted together in lower mode.
+; The horizontal head contains the descriptor for the next enemy to draw.
+; The vertical head/remaining entries use $FF to mark the end of the queue.
+
+enemy_horizontal    = enemy_type+enemy_max_count
 enemy_previous_rows = $87
 
 ; Shared scratch RAM: two eight-line P1 graphics buffers
@@ -34,7 +40,7 @@ enemy_graphics_buffer_lower = enemy_graphics_buffer+8
 
 enemy_init:
 
-; Set type
+; Initialize five test enemies to the same sprite type.
 
     lda #$00
     sta enemy_type
@@ -50,8 +56,8 @@ enemy_init:
     lda #$01
     sta vdelp1
 
-; set start position
-
+; Test positions: distinct X coordinates, ordered Y coordinates.
+; The shared graphics buffer currently requires the same vertical phase.
 
     lda #$70
     sta enemy_x
@@ -78,20 +84,19 @@ enemy_init:
     lda #$20
     sta enemy_y+4
 
-; set color
+; P1 color
     lda #$4E
     sta colup1
 
-; clear graphics and set attributes
+; Clear P1 graphics and configure single-copy mode.
     lda #0
     sta grp1
     sta nusiz1
 
-
     rts
 
 ; ========================================
-; Horizontal positioning (VBLANK)
+; Initial P1 positioning (VBLANK; conventional HMOVE)
 ; ========================================
 
 enemy_set_position:
@@ -104,7 +109,7 @@ enemy_coarse_positioning:
     sbc #15
     bcs enemy_coarse_positioning
 
-; fine positioning
+; Convert the remainder to the signed high-nibble motion value.
 
     eor #7
 
@@ -137,8 +142,10 @@ enemy_begin_frame:
     rts
 
 ; ========================================
-; Shared buffer preparation (VBLANK)
+; Shared graphics buffer preparation (VBLANK)
 ; ========================================
+
+; Clear both eight-line graphics halves before overlaying the sprite.
 
 enemy_clear_buffer:
     ldx #$0f
@@ -150,6 +157,9 @@ enemy_clear_buffer_loop:
     bpl enemy_clear_buffer_loop
 
     rts
+
+; Prepare the first enemy's sprite and vertical phase. Later enemies reuse
+; this buffer, so independent types/phases and edge clipping are pending.
 
 enemy_prepare_graphics:
     jsr enemy_clear_buffer
@@ -208,10 +218,17 @@ enemy_prepare_graphics:
     sta enemy_buffer_previous_row
 
     rts
-;
+
+; ========================================
+; Vertical scheduling queue (VBLANK)
+; ========================================
+; Input: X = 0, Y = room index; enemy_count = 1..5.
+; Each event is room base + floor((190 - enemy_y)/8) - 1.
+; Lower mode consumes this queue during the visible area.
 
 enemy_prepare_render_rows:
 
+    ; Fill unused entries with the end-of-queue sentinel.
     lda #$ff
     sta enemy_previous_rows
     sta enemy_previous_rows+1
@@ -243,9 +260,17 @@ enemy_prepare_render_rows_loop:
 
     rts
 
+; ========================================
+; Horizontal positioning descriptors (VBLANK)
+; ========================================
+; Input: enemy_x[0..count-1] in 0..159; enemy_count = 1..5.
+; Divide X+5 by 15: quotient q selects RESP1 at cycle 24+5*q.
+; The high nibble encodes fine motion for Late HMOVE; the low nibble is q.
+; Lower mode shifts the resulting queue without changing enemy_x.
+
 enemy_prepare_horizontal:
     ldx #$00
-enemy_prepare_loop:
+enemy_prepare_horizontal_loop:
     lda enemy_x,x
     clc
     adc #5
@@ -256,6 +281,8 @@ enemy_horizontal_divide:
     sbc #15
     bcs enemy_horizontal_divide
 
+    ; The final subtraction leaves a negative remainder (r-15).
+    ; EOR/ASL produce the motion nibble; ORA packs the quotient.
     eor #7
 
     asl
@@ -270,6 +297,6 @@ enemy_horizontal_divide:
 
     inx
     cpx enemy_count
-    bcc enemy_prepare_loop
+    bcc enemy_prepare_horizontal_loop
 
     rts
