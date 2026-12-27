@@ -48,5 +48,8 @@ grp1    = $1c
 
 hmp0    = $20
 hmp1    = $21
+hmm0    = $22
+hmm1    = $23
+hmbl    = $24
 hmove   = $2a
 hmclr   = $2b

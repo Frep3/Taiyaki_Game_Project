@@ -19,6 +19,7 @@ enemy_count = $86
 enemy_x    = $BE
 enemy_y    = enemy_x+enemy_max_count
 enemy_type = enemy_y+enemy_max_count
+enemy_horizontal = enemy_type+enemy_max_count
 enemy_previous_rows = $87
 
 ; Shared scratch RAM: two eight-line P1 graphics buffers
@@ -57,22 +58,22 @@ enemy_init:
     lda #$a0
     sta enemy_y
 
-    lda #$70
+    lda #$20
     sta enemy_x+1
     lda #$80
     sta enemy_y+1
 
-    lda #$70
+    lda #$50
     sta enemy_x+2
     lda #$60
     sta enemy_y+2
 
-    lda #$70
+    lda #$78
     sta enemy_x+3
     lda #$40
     sta enemy_y+3
 
-    lda #$70
+    lda #$90
     sta enemy_x+4
     lda #$20
     sta enemy_y+4
@@ -239,5 +240,36 @@ enemy_prepare_render_rows_loop:
     inx
     cpx enemy_count
     bcc enemy_prepare_render_rows_loop
+
+    rts
+
+enemy_prepare_horizontal:
+    ldx #$00
+enemy_prepare_loop:
+    lda enemy_x,x
+    clc
+    adc #5
+    ldy #$ff
+    sec
+enemy_horizontal_divide:
+    iny
+    sbc #15
+    bcs enemy_horizontal_divide
+
+    eor #7
+
+    asl
+    asl
+    asl
+    asl
+
+    sta enemy_horizontal,x
+    tya
+    ora enemy_horizontal,x
+    sta enemy_horizontal,x
+
+    inx
+    cpx enemy_count
+    bcc enemy_prepare_loop
 
     rts

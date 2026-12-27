@@ -12,7 +12,7 @@ video_next_kernel_ptr_hi = $8f
 ; video constants
 
 video_visible_rows   = 24
-video_vblank_ticks   = 44
+video_vblank_ticks   = 43
 video_overscan_ticks = 33
 
 
@@ -83,11 +83,20 @@ video_draw_frame:
     ldx #0
     ldy playfield_room
     jsr enemy_prepare_render_rows
+    jsr enemy_prepare_horizontal
+
+    lda #$80
+    sta hmp0
+    sta hmp1
+    sta hmm0
+    sta hmm1
+    sta hmbl
 
 
 ; Wait for the VBLANK timer, then pass the room's first row in Y.
 
 video_vblank_loop:
+    sta wsync
 
     bit INTIM
     bpl video_vblank_loop
