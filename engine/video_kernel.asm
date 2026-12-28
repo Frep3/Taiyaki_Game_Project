@@ -8,23 +8,43 @@
 video_position_ptr    = $90
 video_position_ptr_hi = $91
 
+video_enemy_return_ptr = $dd
+video_enemy_return_ptr_hi = $de
+
 ; ========================================
 ; Enemy rendering macro
 ; ========================================
-; {1}: 0 = playfield/P0 only, 1 = upper P1 buffer, 2 = lower P1 buffer
-; {2}: scanline index within the tile row (0-7)
-; VDELP1 latches this byte on the next GRP0 write.
 
-    mac draw_enemy_buffer
-    if {1} = 1
-        lda enemy_graphics_buffer_upper+{2}
-        sta grp1
-    else
-        if {1} = 2
-            lda enemy_graphics_buffer_lower+{2}
-            sta grp1
-        endif
-    endif
+    mac check_enemy_position_event
+    cpx enemy_position_events
+    bne .video_ignore_enemy_update
+    jmp (video_position_ptr)
+.video_ignore_enemy_update:
+    endm
+
+    mac advance_tile_if_needed
+    txa
+    eor player_render_index
+    and #7
+    bne .ignore_advance_tile
+    iny
+.ignore_advance_tile
+    endm
+
+    mac advance_enemy_tile_if_needed
+    cpx enemy_tile_boundary
+    bne .ignore_advance_tile
+    iny
+.ignore_advance_tile
+    endm
+
+
+    mac draw_enemy_rom_line
+    draw_left
+    inx
+    draw_right
+    lda enemy_kernel_sprite_table+{1}
+    sta grp1
     endm
 
 ; ========================================
@@ -74,26 +94,43 @@ video_position_ptr_hi = $91
 ; Entry precedes WSYNC. RESP1 is written at cycle 24 + 5*q.
 ; Variant 10 writes at cycle 74: its final NOP completes cycle 76.
 ; The JMP to video_position_fine runs in the following scanline.
+
     mac position_coarse_late
+
     sta wsync
     draw_left
     inx
     draw_right
+
     if {2} = 1
         bit enemy_x
     endif
-    repeat {1}
-        nop
-    repend
+
+    if {3} = 1
+        repeat 7
+            nop
+        repend
+
+        ldy enemy_fine_rows
+        bit enemy_x
+    else
+        repeat {1}
+            nop
+        repend
+    endif
+
     sta resp1
+
     if {3} = 1
         nop
     else
+        ldy enemy_fine_rows
         sta wsync
     endif
-    jmp video_position_fine
-    endm
 
+    jmp video_position_fine
+
+    endm
 ; ========================================
 ; Coarse P1 positioning: variants 0-5
 ; ========================================
@@ -156,6 +193,8 @@ video_position_ptr_hi = $91
     lda room_pf2_right_table,y
     sta pf2
 
+    ldy enemy_fine_rows
+
     sta wsync
 
     jmp video_position_fine
@@ -165,14 +204,6 @@ video_position_ptr_hi = $91
 ; ========================================
 ; Tile-row rendering macro
 ; ========================================
-
-; {1}: render mode (0 = normal, 1 = upper, 2 = lower)
-; Y: current room render-table row index (constant for all eight lines)
-; X: P0 graphics index (advanced once per scanline)
-; Entry follows WSYNC. Each row renders eight scanlines.
-; Normal mode prepares horizontal dispatch on line 1, schedules upper on
-; line 2, and dispatches positioning on line 3. Upper/lower schedule their
-; next row on line 3. Lower also advances both enemy queues.
 
     mac draw_row
 
@@ -184,21 +215,11 @@ video_position_ptr_hi = $91
 
     draw_right
 
-    draw_enemy_buffer {1},0
-
-    if {1} = 0
-        cpy enemy_buffer_previous_row
-        bne .keep_position_pointer
-        lda enemy_horizontal       ; Queue head, not the P0 X index.
-        and #$0f
-        asl
-        asl
-        sta video_position_ptr
-.keep_position_pointer:
-    endif
+    check_enemy_position_event
 
 ; Scanline 2 - schedule upper or advance the queue head
 
+video_normal_resume_line2:
     sta wsync
 
     draw_left
@@ -207,28 +228,12 @@ video_position_ptr_hi = $91
 
     draw_right
 
-    draw_enemy_buffer {1},1
-
-    if {1} = 2
-        lda enemy_previous_rows+1
-        sta enemy_buffer_previous_row
-        lda enemy_horizontal+1
-        sta enemy_horizontal
-    endif
-
-    if {1} = 0
-        cpy enemy_buffer_previous_row
-        bne .keep_next_kernel
-        lda #<video_draw_row_upper
-        sta video_next_kernel_ptr
-
-        lda #>video_draw_row_upper
-        sta video_next_kernel_ptr_hi
-.keep_next_kernel:
-    endif
+    check_enemy_position_event
 
 ; Scanline 3 - dispatch positioning or schedule the next kernel
 
+video_normal_resume_line3:
+
     sta wsync
 
     draw_left
@@ -237,34 +242,11 @@ video_position_ptr_hi = $91
 
     draw_right
 
-    if {1} = 0
-        cpy enemy_buffer_previous_row
-        bne .skip_position_dispatch
-        jmp (video_position_ptr)
-.skip_position_dispatch:
-    endif
-
-    if {1} = 1
-        lda #<video_draw_row_lower
-        sta video_next_kernel_ptr
-
-        lda #>video_draw_row_lower
-        sta video_next_kernel_ptr_hi
-    endif
-
-    if {1} = 2
-
-        lda #<video_draw_row_normal
-        sta video_next_kernel_ptr
-
-        lda #>video_draw_row_normal
-        sta video_next_kernel_ptr_hi
-    endif
-
-    draw_enemy_buffer {1},2
+    check_enemy_position_event
 
 ; Scanline 4 - render or execute the selected RESP1 variant
 
+video_normal_resume_line4:
     sta wsync
 
     draw_left
@@ -273,16 +255,12 @@ video_position_ptr_hi = $91
 
     draw_right
 
-    draw_enemy_buffer {1},3
-    if {1} = 2
-        lda enemy_previous_rows+2
-        sta enemy_previous_rows+1
-        lda enemy_horizontal+2
-        sta enemy_horizontal+1
-    endif
+    check_enemy_position_event
 
 ; Scanline 5 - render or apply Late HMOVE in the positioning path
 
+video_normal_resume_line5:
+
     sta wsync
 
     draw_left
@@ -291,22 +269,13 @@ video_position_ptr_hi = $91
 
     draw_right
 
-    draw_enemy_buffer {1},4
-
-    if {1} = 2
-        lda enemy_previous_rows+3
-        sta enemy_previous_rows+2
-        lda enemy_horizontal+3
-        sta enemy_horizontal+2
-    endif
+    check_enemy_position_event
 
 ; Scanline 6 - resume the normal kernel after Late HMOVE
 
-    sta wsync
-
-    if {1} = 0
 video_normal_resume_line6:
-    endif
+
+    sta wsync
 
     draw_left
 
@@ -314,17 +283,13 @@ video_normal_resume_line6:
 
     draw_right
 
-    draw_enemy_buffer {1},5
+    check_enemy_position_event
 
-    if {1} = 2
-        lda enemy_previous_rows+4
-        sta enemy_previous_rows+3
-        lda enemy_horizontal+4
-        sta enemy_horizontal+3
-    endif
 
 ; Scanline 7 - pad the vertical queue with its end marker
 
+video_normal_resume_line7:
+
     sta wsync
 
     draw_left
@@ -333,15 +298,11 @@ video_normal_resume_line6:
 
     draw_right
 
-    draw_enemy_buffer {1},6
-
-    if {1} = 2
-        lda #$ff
-        sta enemy_previous_rows+4
-    endif
+    check_enemy_position_event
 
 ; Scanline 8 - finish the tile row
 
+video_normal_resume_line8:
     sta wsync
 
     draw_left
@@ -350,7 +311,12 @@ video_normal_resume_line6:
 
     draw_right
 
-    draw_enemy_buffer {1},7
+    cpx enemy_position_events
+    bne .finish_draw_row
+    iny
+    jmp (video_position_ptr)
+.finish_draw_row:
+    finish_draw_row
 
     endm
 
@@ -364,7 +330,7 @@ video_normal_resume_line6:
 
 .continue_row:
     iny
-    jmp (video_next_kernel_ptr)
+    jmp video_draw_row_normal
     endm
 
 ; ========================================
@@ -384,11 +350,6 @@ video_draw_visible:
 
     ldx player_render_index
 
-    lda #<video_draw_row_normal
-    sta video_next_kernel_ptr
-    lda #>video_draw_row_normal
-    sta video_next_kernel_ptr_hi
-
     lda #>video_position_dispatch
     sta video_position_ptr_hi
 
@@ -397,26 +358,13 @@ video_draw_visible:
     sta vblank
 
 video_draw_row_normal_body:
-    draw_row 0
-    finish_draw_row
+    draw_row
 
 ; Subsequent normal rows enter here, before WSYNC.
 
 video_draw_row_normal:
     sta wsync
     jmp video_draw_row_normal_body
-
-; Active P1 buffer halves, each with its own specialized row body.
-
-video_draw_row_upper:
-    sta wsync
-    draw_row 1
-    finish_draw_row
-
-video_draw_row_lower:
-    sta wsync
-    draw_row 2
-    finish_draw_row
 
 ; Blank the display before returning through the room gateway.
 
@@ -481,15 +429,50 @@ video_position_fine:
     draw_right
     lda enemy_horizontal
     sta hmp1
+    lda enemy_phase
+    bne video_position_fine_delay
+    iny
+    jmp video_position_fine_end
+video_position_fine_delay:
     nop
     nop
-    nop
-    nop
-    nop
+video_position_fine_end:
     sta hmove
-    jmp video_normal_resume_line6
+    jmp video_draw_enemy
     nop                         ; Unreachable layout padding.
     nop
+video_draw_enemy:
+    draw_enemy_rom_line 0
+    advance_enemy_tile_if_needed
+    sta wsync
+    draw_enemy_rom_line 1
+    advance_enemy_tile_if_needed
+    sta wsync
+    draw_enemy_rom_line 2
+    advance_enemy_tile_if_needed
+    sta wsync
+    draw_enemy_rom_line 3
+    advance_enemy_tile_if_needed
+    sta wsync
+    draw_enemy_rom_line 4
+    advance_enemy_tile_if_needed
+    sta wsync
+    draw_enemy_rom_line 5
+    advance_enemy_tile_if_needed
+    sta wsync
+    draw_enemy_rom_line 6
+    advance_enemy_tile_if_needed
+    sta wsync
+    draw_enemy_rom_line 7
+    advance_enemy_tile_if_needed
+    sta wsync
+    draw_left
+    inx
+    draw_right
+    lda #$00
+    sta grp1
+    advance_tile_if_needed
+    jmp (video_enemy_return_ptr)
 
 ; ========================================
 ; Coarse positioning dispatch table

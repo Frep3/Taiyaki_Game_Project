@@ -2,10 +2,6 @@
 ; Enemy module (P1)
 ; ==================================================
 
-; Current buffered row and next vertical scheduling event ($8C-$8D).
-enemy_buffer_first_row    = $8c
-enemy_buffer_previous_row = $8d
-
 ; Enemy constants
 
 enemy_height    = 8
@@ -17,6 +13,8 @@ enemy_max_count = 5
 
 enemy_count = $86
 
+enemy_tile_boundary = $d7
+
 enemy_x          = $BE
 enemy_y          = enemy_x+enemy_max_count
 enemy_type       = enemy_y+enemy_max_count
@@ -26,13 +24,9 @@ enemy_type       = enemy_y+enemy_max_count
 ; The vertical head/remaining entries use $FF to mark the end of the queue.
 
 enemy_horizontal    = enemy_type+enemy_max_count
-enemy_previous_rows = $87
-
-; Shared scratch RAM: two eight-line P1 graphics buffers
-
-enemy_graphics_buffer       = engine_scratch
-enemy_graphics_buffer_upper = enemy_graphics_buffer
-enemy_graphics_buffer_lower = enemy_graphics_buffer+8
+enemy_phase         = $d2
+enemy_position_events = $d8
+enemy_fine_rows = $87
 
 ; ========================================
 ; Enemy initialization
@@ -49,7 +43,14 @@ enemy_init:
     sta enemy_type+3
     sta enemy_type+4
 
-    lda #5
+    lda #$00
+    sta enemy_phase
+    sta enemy_phase+1
+    sta enemy_phase+2
+    sta enemy_phase+3
+    sta enemy_phase+4
+
+    lda #2
     sta enemy_count
 
 ; Enable P1 vertical delay (GRP0 writes latch P1 graphics).
@@ -61,7 +62,7 @@ enemy_init:
 
     lda #$70
     sta enemy_x
-    lda #$a0
+    lda #$a1
     sta enemy_y
 
     lda #$20
@@ -71,7 +72,7 @@ enemy_init:
 
     lda #$50
     sta enemy_x+2
-    lda #$60
+    lda #$61
     sta enemy_y+2
 
     lda #$78
@@ -79,7 +80,7 @@ enemy_init:
     lda #$40
     sta enemy_y+3
 
-    lda #$90
+    lda #$70
     sta enemy_x+4
     lda #$20
     sta enemy_y+4
@@ -140,85 +141,6 @@ enemy_begin_frame:
     sta grp0
 
     rts
-
-; ========================================
-; Shared graphics buffer preparation (VBLANK)
-; ========================================
-
-; Clear both eight-line graphics halves before overlaying the sprite.
-
-enemy_clear_buffer:
-    ldx #$0f
-    lda #$00
-enemy_clear_buffer_loop:
-    sta enemy_graphics_buffer,x
-
-    dex
-    bpl enemy_clear_buffer_loop
-
-    rts
-
-; Prepare the first enemy's sprite and vertical phase. Later enemies reuse
-; this buffer, so independent types/phases and edge clipping are pending.
-
-enemy_prepare_graphics:
-    jsr enemy_clear_buffer
-
-; Convert enemy Y to the preceding visible scanline for VDELP1.
-; Top-edge clipping is not handled by this routine yet.
-
-    lda #190
-    sec
-    sbc enemy_y
-    tay
-    lsr
-    lsr
-    lsr
-    sta enemy_buffer_first_row
-    tya
-    and #%00000111
-    tax
-
-; Select an eight-byte sprite by type. X is the destination phase.
-
-    lda enemy_type
-    asl
-    asl
-    asl
-    tay
-    lda enemy_sprite_table,y
-    sta enemy_graphics_buffer,x
-    lda enemy_sprite_table+1,y
-    sta enemy_graphics_buffer+1,x
-    lda enemy_sprite_table+2,y
-    sta enemy_graphics_buffer+2,x
-    lda enemy_sprite_table+3,y
-    sta enemy_graphics_buffer+3,x
-    lda enemy_sprite_table+4,y
-    sta enemy_graphics_buffer+4,x
-    lda enemy_sprite_table+5,y
-    sta enemy_graphics_buffer+5,x
-    lda enemy_sprite_table+6,y
-    sta enemy_graphics_buffer+6,x
-    lda enemy_sprite_table+7,y
-    sta enemy_graphics_buffer+7,x
-
-; Convert relative tile row to the room's render-table index.
-
-    ldx playfield_room
-    lda room_render_base_table,x
-    clc
-    adc enemy_buffer_first_row
-    sta enemy_buffer_first_row
-
-; Schedule the upper kernel one tile row before its graphics.
-
-    sec
-    sbc #1
-    sta enemy_buffer_previous_row
-
-    rts
-
 ; ========================================
 ; Vertical scheduling queue (VBLANK)
 ; ========================================
@@ -229,18 +151,21 @@ enemy_prepare_graphics:
 enemy_prepare_render_rows:
 
     ; Fill unused entries with the end-of-queue sentinel.
-    lda #$ff
-    sta enemy_previous_rows
-    sta enemy_previous_rows+1
-    sta enemy_previous_rows+2
-    sta enemy_previous_rows+3
-    sta enemy_previous_rows+4
 
 enemy_prepare_render_rows_loop:
 
     lda #190
     sec
     sbc enemy_y,x
+
+    pha
+
+    and #7
+
+    sta enemy_phase,x
+
+    pla
+
 
     lsr
     lsr
@@ -249,10 +174,19 @@ enemy_prepare_render_rows_loop:
     clc
     adc room_render_base_table,y
 
-    sec
-    sbc #1
+    sta enemy_fine_rows,x
 
-    sta enemy_previous_rows,x
+    lda enemy_phase,x
+    bne enemy_ignore_decrement
+    dec enemy_fine_rows,x
+enemy_ignore_decrement:
+
+    lda #188
+    sec
+    sbc enemy_y,x
+    clc
+    adc player_render_index
+    sta enemy_position_events,x
 
     inx
     cpx enemy_count

@@ -6,8 +6,6 @@
 
 video_bg_color           = $80
 video_last_row           = $92
-video_next_kernel_ptr    = $8e
-video_next_kernel_ptr_hi = $8f
 
 ; Frame timing constants (NTSC; 24 eight-line visible rows)
 
@@ -77,13 +75,29 @@ video_draw_frame:
     jsr playfield_begin_frame
     jsr player_begin_frame
     jsr enemy_begin_frame
-    jsr enemy_prepare_graphics
 
     ldx #0
     ldy playfield_room
     jsr enemy_prepare_render_rows
     jsr enemy_prepare_horizontal
+    lda enemy_horizontal
+    and #$0f
+    asl
+    asl
+    sta video_position_ptr
 
+    ldx enemy_phase
+    lda video_enemy_return_lo,x
+    sta video_enemy_return_ptr
+    lda video_enemy_return_hi,x
+    sta video_enemy_return_ptr_hi
+
+    lda enemy_position_events
+    clc
+    adc #10
+    sec
+    sbc enemy_phase
+    sta enemy_tile_boundary
 ; Conventional HMOVE has completed. Set all object motion registers to
 ; the neutral value for Late HMOVE ($80, not $00) in the visible kernel.
 
@@ -150,3 +164,37 @@ video_overscan_loop:
     bne video_overscan_loop
 
     rts
+
+video_enemy_return_lo:
+    dc.b <video_normal_resume_line2
+
+    dc.b <video_normal_resume_line3
+
+    dc.b <video_normal_resume_line4
+
+    dc.b <video_normal_resume_line5
+
+    dc.b <video_normal_resume_line6
+
+    dc.b <video_normal_resume_line7
+
+    dc.b <video_normal_resume_line8
+
+    dc.b <video_draw_row_normal
+
+video_enemy_return_hi:
+    dc.b >video_normal_resume_line2
+
+    dc.b >video_normal_resume_line3
+
+    dc.b >video_normal_resume_line4
+
+    dc.b >video_normal_resume_line5
+
+    dc.b >video_normal_resume_line6
+
+    dc.b >video_normal_resume_line7
+
+    dc.b >video_normal_resume_line8
+
+    dc.b >video_draw_row_normal
