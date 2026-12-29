@@ -8,6 +8,8 @@ enemy_height    = 8
 enemy_width     = 8
 enemy_max_count = 5
 
+engine_scrach
+
 ; Persistent enemy state: five entries per array, indexed top to bottom.
 ; The current renderer expects 1-5 enemies, already in descending Y order.
 
@@ -62,7 +64,7 @@ enemy_init:
 
     lda #$70
     sta enemy_x
-    lda #$a1
+    lda #$a6
     sta enemy_y
 
     lda #$20

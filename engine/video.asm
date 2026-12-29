@@ -5,13 +5,15 @@
 ; Video attributes and next tile-row kernel pointer
 
 video_bg_color           = $80
-video_last_row           = $92
+video_end_event          = $92
 
 ; Frame timing constants (NTSC; 24 eight-line visible rows)
 
 video_visible_rows   = 24
 video_vblank_ticks   = 43
 video_overscan_ticks = 33
+
+
 
 ; ========================================
 ; video initialization
@@ -80,17 +82,26 @@ video_draw_frame:
     ldy playfield_room
     jsr enemy_prepare_render_rows
     jsr enemy_prepare_horizontal
+    lda player_render_index
+    clc
+    adc #192
+    sta video_end_event
+
     lda enemy_horizontal
     and #$0f
     asl
     asl
     sta video_position_ptr
 
-    ldx enemy_phase
-    lda video_enemy_return_lo,x
-    sta video_enemy_return_ptr
-    lda video_enemy_return_hi,x
-    sta video_enemy_return_ptr_hi
+    ldy enemy_phase
+    beq video_prepare_ptr40
+    cpy #2
+    bne video_prepare_ptr_no_change
+    eor #$c0
+video_prepare_ptr40:
+    eor #$40
+
+video_prepare_ptr_no_change:
 
     lda enemy_position_events
     clc
@@ -164,37 +175,3 @@ video_overscan_loop:
     bne video_overscan_loop
 
     rts
-
-video_enemy_return_lo:
-    dc.b <video_normal_resume_line2
-
-    dc.b <video_normal_resume_line3
-
-    dc.b <video_normal_resume_line4
-
-    dc.b <video_normal_resume_line5
-
-    dc.b <video_normal_resume_line6
-
-    dc.b <video_normal_resume_line7
-
-    dc.b <video_normal_resume_line8
-
-    dc.b <video_draw_row_normal
-
-video_enemy_return_hi:
-    dc.b >video_normal_resume_line2
-
-    dc.b >video_normal_resume_line3
-
-    dc.b >video_normal_resume_line4
-
-    dc.b >video_normal_resume_line5
-
-    dc.b >video_normal_resume_line6
-
-    dc.b >video_normal_resume_line7
-
-    dc.b >video_normal_resume_line8
-
-    dc.b >video_draw_row_normal

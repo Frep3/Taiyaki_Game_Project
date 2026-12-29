@@ -8,9 +8,6 @@
 video_position_ptr    = $90
 video_position_ptr_hi = $91
 
-video_enemy_return_ptr = $dd
-video_enemy_return_ptr_hi = $de
-
 ; ========================================
 ; Enemy rendering macro
 ; ========================================
@@ -28,7 +25,8 @@ video_enemy_return_ptr_hi = $de
     and #7
     bne .ignore_advance_tile
     iny
-.ignore_advance_tile
+.ignore_advance_tile:
+    jmp video_draw_row_normal
     endm
 
     mac advance_enemy_tile_if_needed
@@ -207,116 +205,20 @@ video_enemy_return_ptr_hi = $de
 
     mac draw_row
 
-; Scanline 1 - prepare the coarse dispatch pointer (normal mode)
-
     draw_left
-
-    inx                         ; Advance P0 between left and right writes.
-
-    draw_right
-
-    check_enemy_position_event
-
-; Scanline 2 - schedule upper or advance the queue head
-
-video_normal_resume_line2:
-    sta wsync
-
-    draw_left
-
     inx
-
     draw_right
-
-    check_enemy_position_event
-
-; Scanline 3 - dispatch positioning or schedule the next kernel
-
-video_normal_resume_line3:
-
-    sta wsync
-
-    draw_left
-
-    inx
-
-    draw_right
-
-    check_enemy_position_event
-
-; Scanline 4 - render or execute the selected RESP1 variant
-
-video_normal_resume_line4:
-    sta wsync
-
-    draw_left
-
-    inx
-
-    draw_right
-
-    check_enemy_position_event
-
-; Scanline 5 - render or apply Late HMOVE in the positioning path
-
-video_normal_resume_line5:
-
-    sta wsync
-
-    draw_left
-
-    inx
-
-    draw_right
-
-    check_enemy_position_event
-
-; Scanline 6 - resume the normal kernel after Late HMOVE
-
-video_normal_resume_line6:
-
-    sta wsync
-
-    draw_left
-
-    inx
-
-    draw_right
-
-    check_enemy_position_event
-
-
-; Scanline 7 - pad the vertical queue with its end marker
-
-video_normal_resume_line7:
-
-    sta wsync
-
-    draw_left
-
-    inx
-
-    draw_right
-
-    check_enemy_position_event
-
-; Scanline 8 - finish the tile row
-
-video_normal_resume_line8:
-    sta wsync
-
-    draw_left
-
-    inx
-
-    draw_right
-
     cpx enemy_position_events
-    bne .finish_draw_row
+    beq .dispatch_event
+    txa
+    eor player_render_index
+    and #7
+    bne video_draw_row_normal
     iny
+    jmp video_draw_row_normal
+
+.dispatch_event:
     jmp (video_position_ptr)
-.finish_draw_row:
-    finish_draw_row
 
     endm
 
@@ -343,11 +245,6 @@ video_normal_resume_line8:
 
 video_draw_visible:
 
-    tya
-    clc
-    adc #(video_visible_rows - 1)
-    sta video_last_row
-
     ldx player_render_index
 
     lda #>video_position_dispatch
@@ -356,15 +253,11 @@ video_draw_visible:
     lda #$00
     sta wsync
     sta vblank
-
-video_draw_row_normal_body:
-    draw_row
-
-; Subsequent normal rows enter here, before WSYNC.
-
+    jmp video_draw_row_normal_body
 video_draw_row_normal:
     sta wsync
-    jmp video_draw_row_normal_body
+video_draw_row_normal_body:
+    draw_row
 
 ; Blank the display before returning through the room gateway.
 
@@ -429,8 +322,8 @@ video_position_fine:
     draw_right
     lda enemy_horizontal
     sta hmp1
-    lda enemy_phase
-    bne video_position_fine_delay
+    bit video_position_ptr
+    bvc video_position_fine_delay
     iny
     jmp video_position_fine_end
 video_position_fine_delay:
@@ -443,9 +336,13 @@ video_position_fine_end:
     nop
 video_draw_enemy:
     draw_enemy_rom_line 0
+    lda video_end_event
+    sta enemy_position_events
     advance_enemy_tile_if_needed
     sta wsync
     draw_enemy_rom_line 1
+    lda #$c0
+    sta video_position_ptr
     advance_enemy_tile_if_needed
     sta wsync
     draw_enemy_rom_line 2
@@ -472,7 +369,7 @@ video_draw_enemy:
     lda #$00
     sta grp1
     advance_tile_if_needed
-    jmp (video_enemy_return_ptr)
+    jmp video_draw_row_normal
 
 ; ========================================
 ; Coarse positioning dispatch table
@@ -517,3 +414,77 @@ video_position_dispatch:
 
     jmp video_position_coarse_10
     nop
+
+    ds $40-(*-video_position_dispatch), $6b
+
+    jmp video_position_coarse_0
+    nop
+
+    jmp video_position_coarse_1
+    nop
+
+    jmp video_position_coarse_2
+    nop
+
+    jmp video_position_coarse_3
+    nop
+
+    jmp video_position_coarse_4
+    nop
+
+    jmp video_position_coarse_5
+    nop
+
+    jmp video_position_coarse_6
+    nop
+
+    jmp video_position_coarse_7
+    nop
+
+    jmp video_position_coarse_8
+    nop
+
+    jmp video_position_coarse_9
+    nop
+
+    jmp video_position_coarse_10
+    nop
+
+    ds $80-(*-video_position_dispatch), $ab
+
+    iny
+    jmp video_position_coarse_0
+
+    iny
+    jmp video_position_coarse_1
+
+    iny
+    jmp video_position_coarse_2
+
+    iny
+    jmp video_position_coarse_3
+
+    iny
+    jmp video_position_coarse_4
+
+    iny
+    jmp video_position_coarse_5
+
+    iny
+    jmp video_position_coarse_6
+
+    iny
+    jmp video_position_coarse_7
+
+    iny
+    jmp video_position_coarse_8
+
+    iny
+    jmp video_position_coarse_9
+
+    iny
+    jmp video_position_coarse_10
+
+    ds $c0-(*-video_position_dispatch), $ea
+
+    jmp video_kernel_end
