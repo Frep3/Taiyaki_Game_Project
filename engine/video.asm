@@ -26,13 +26,21 @@ video_overscan_ticks = 33
     ldy enemy_phase+{1}
     beq .phase_zero
 
+    cpy #1
+    beq .phase_one
+
     cpy #2
     bne .store_pointer
 
-    eor #$c0
+    ora #$80
+    jmp .store_pointer
 
 .phase_zero:
-    eor #$40
+    ora #$41
+    jmp .store_pointer
+
+.phase_one:
+    ora #$c0
 
 .store_pointer:
     sta {2}
@@ -125,28 +133,24 @@ video_draw_frame:
     lda enemy_horizontal+1
     sta enemy_event_queue+2
 
-    lda enemy_fine_rows+1
-    sta enemy_event_queue+3
-
     lda enemy_position_events+1
     clc
     adc #10
     sec
     sbc enemy_phase+1
-    sta enemy_event_queue+4
+    sta enemy_event_queue+3
 
     lda player_render_index
     clc
     adc #192
+    sta enemy_event_queue+4
+
+    lda #$fc
     sta enemy_event_queue+5
 
-    lda #$c0
-    sta enemy_event_queue+6
-
     lda #$00
+    sta enemy_event_queue+6
     sta enemy_event_queue+7
-    sta enemy_event_queue+8
-    sta enemy_event_queue+9
 ; Conventional HMOVE has completed. Set all object motion registers to
 ; the neutral value for Late HMOVE ($80, not $00) in the visible kernel.
 

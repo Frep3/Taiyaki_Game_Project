@@ -28,7 +28,7 @@ enemy_type       = enemy_y+enemy_max_count
 enemy_horizontal    = enemy_type+enemy_max_count
 enemy_phase         = $d2
 enemy_position_events = $d8
-enemy_fine_rows = $87
+enemy_boundary_delta = $87
 
 ; ========================================
 ; Enemy initialization
@@ -160,27 +160,10 @@ enemy_prepare_render_rows_loop:
     sec
     sbc enemy_y,x
 
-    pha
-
     and #7
 
     sta enemy_phase,x
 
-    pla
-
-
-    lsr
-    lsr
-    lsr
-
-    clc
-    adc room_render_base_table,y
-
-    sta enemy_fine_rows,x
-
-    lda enemy_phase,x
-    bne enemy_ignore_decrement
-    dec enemy_fine_rows,x
 enemy_ignore_decrement:
 
     lda #188
@@ -236,3 +219,5 @@ enemy_horizontal_divide:
     bcc enemy_prepare_horizontal_loop
 
     rts
+enemy_boundary_delta_table:
+    dc.b 6,6,5,4,3,2,1,0

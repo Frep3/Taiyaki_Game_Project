@@ -105,12 +105,17 @@ video_position_ptr_hi = $91
     endif
 
     if {3} = 1
-        repeat 7
-            nop
-        repend
-
-        ldy enemy_fine_rows
-        bit enemy_x
+    repeat 5
+        nop
+    repend
+    bit enemy_x
+    bcs .keep_row_late
+    iny
+    jmp .position_ready
+.keep_row_late:
+    nop
+    nop
+.position_ready:
     else
         repeat {1}
             nop
@@ -122,7 +127,9 @@ video_position_ptr_hi = $91
     if {3} = 1
         nop
     else
-        ldy enemy_fine_rows
+    bcs .keep_row
+    iny
+.keep_row
         sta wsync
     endif
 
@@ -190,8 +197,9 @@ video_position_ptr_hi = $91
 
     lda room_pf2_right_table,y
     sta pf2
-
-    ldy enemy_fine_rows
+    bcs .keep_row
+    iny
+.keep_row
 
     sta wsync
 
@@ -328,13 +336,13 @@ video_position_fine:
     draw_right
     lda enemy_horizontal
     sta hmp1
-    bit video_position_ptr
-    bvc video_position_fine_delay
-    iny
+    lda video_position_ptr
+    lsr
+    bcs video_position_fine_increment
     jmp video_position_fine_end
-video_position_fine_delay:
-    nop
-    nop
+video_position_fine_increment:
+    iny
+
 video_position_fine_end:
     sta hmove
     jmp video_draw_enemy
@@ -357,8 +365,6 @@ video_draw_enemy:
     advance_enemy_tile_if_needed
     sta wsync
     draw_enemy_rom_line 3
-    pla
-    sta enemy_fine_rows
     advance_enemy_tile_if_needed
     sta wsync
     draw_enemy_rom_line 4
@@ -427,7 +433,7 @@ video_position_dispatch:
     jmp video_position_coarse_10
     nop
 
-    ds $40-(*-video_position_dispatch), $6b
+    ds $41-(*-video_position_dispatch), $6b
 
     jmp video_position_coarse_0
     nop
@@ -497,6 +503,43 @@ video_position_dispatch:
     iny
     jmp video_position_coarse_10
 
-    ds $c0-(*-video_position_dispatch), $ea
+    ds $c0-(*-video_position_dispatch), $eb
+
+    clc
+    jmp video_position_coarse_0
+
+    clc
+    jmp video_position_coarse_1
+
+    clc
+    jmp video_position_coarse_2
+
+    clc
+    jmp video_position_coarse_3
+
+    clc
+    jmp video_position_coarse_4
+
+    clc
+    jmp video_position_coarse_5
+
+    clc
+    jmp video_position_coarse_6
+
+    clc
+    jmp video_position_coarse_7
+
+    clc
+    jmp video_position_coarse_8
+
+    clc
+    jmp video_position_coarse_9
+
+    clc
+    jmp video_position_coarse_10
+
+
+
+    ds $fc-(*-video_position_dispatch), $fe
 
     jmp video_kernel_end
