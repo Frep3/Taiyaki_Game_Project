@@ -52,7 +52,7 @@ enemy_init:
     sta enemy_phase+3
     sta enemy_phase+4
 
-    lda #2
+    lda #4
     sta enemy_count
 
 ; Enable P1 vertical delay (GRP0 writes latch P1 graphics).
@@ -219,5 +219,86 @@ enemy_horizontal_divide:
     bcc enemy_prepare_horizontal_loop
 
     rts
+
+enemy_prepare_position_ptr:
+    lda enemy_horizontal,x
+    and #$0f
+    asl
+    asl
+    pha
+
+    lda enemy_phase,x
+    beq .phase_zero
+
+    cmp #1
+    beq .phase_one
+
+    cmp #2
+    beq .phase_two
+
+    pla
+    rts
+
+.phase_zero:
+    pla
+    ora #$41
+    rts
+
+.phase_one:
+    pla
+    ora #$c0
+    rts
+
+.phase_two:
+    pla
+    ora #$80
+    rts
+enemy_build_event_queue:
+    ldx #1
+    ldy #0
+enemy_build_event_queue_loop:
+    cpx enemy_count
+    bcs enemy_build_event_queue_end
+
+    lda enemy_position_events,x
+    sta enemy_event_queue,y
+    iny
+
+    jsr enemy_prepare_position_ptr
+    sta enemy_event_queue,y
+    iny
+
+    lda enemy_horizontal,x
+    sta enemy_event_queue,y
+    iny
+
+    lda enemy_position_events,x
+    clc
+    adc #10
+    sec
+    sbc enemy_phase,x
+    sta enemy_event_queue,y
+    iny
+
+    inx
+    jmp enemy_build_event_queue_loop
+enemy_build_event_queue_end:
+    lda player_render_index
+    clc
+    adc #192
+    sta enemy_event_queue,y
+    iny
+
+    lda #$fc
+    sta enemy_event_queue,y
+    iny
+
+    lda #$00
+    sta enemy_event_queue,y
+    iny
+    sta enemy_event_queue,y
+
+    rts
+
 enemy_boundary_delta_table:
     dc.b 6,6,5,4,3,2,1,0

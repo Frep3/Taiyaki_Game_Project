@@ -16,38 +16,6 @@ video_vblank_ticks   = 43
 video_overscan_ticks = 33
 
 
-    mac prepare_position_ptr
-
-    lda enemy_horizontal+{1}
-    and #$0f
-    asl
-    asl
-
-    ldy enemy_phase+{1}
-    beq .phase_zero
-
-    cpy #1
-    beq .phase_one
-
-    cpy #2
-    bne .store_pointer
-
-    ora #$80
-    jmp .store_pointer
-
-.phase_zero:
-    ora #$41
-    jmp .store_pointer
-
-.phase_one:
-    ora #$c0
-
-.store_pointer:
-    sta {2}
-
-    endm
-
-
 ; ========================================
 ; video initialization
 ; ========================================
@@ -116,7 +84,9 @@ video_draw_frame:
     jsr enemy_prepare_render_rows
     jsr enemy_prepare_horizontal
 
-    prepare_position_ptr 0,video_position_ptr
+    ldx #0
+    jsr enemy_prepare_position_ptr
+    sta video_position_ptr
 
     lda enemy_position_events
     clc
@@ -125,32 +95,7 @@ video_draw_frame:
     sbc enemy_phase
     sta enemy_tile_boundary
 
-    lda enemy_position_events+1
-    sta enemy_event_queue
-
-    prepare_position_ptr 1,enemy_event_queue+1
-
-    lda enemy_horizontal+1
-    sta enemy_event_queue+2
-
-    lda enemy_position_events+1
-    clc
-    adc #10
-    sec
-    sbc enemy_phase+1
-    sta enemy_event_queue+3
-
-    lda player_render_index
-    clc
-    adc #192
-    sta enemy_event_queue+4
-
-    lda #$fc
-    sta enemy_event_queue+5
-
-    lda #$00
-    sta enemy_event_queue+6
-    sta enemy_event_queue+7
+    jsr enemy_build_event_queue
 ; Conventional HMOVE has completed. Set all object motion registers to
 ; the neutral value for Late HMOVE ($80, not $00) in the visible kernel.
 
