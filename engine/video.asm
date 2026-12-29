@@ -5,7 +5,9 @@
 ; Video attributes and next tile-row kernel pointer
 
 video_bg_color           = $80
-video_end_event          = $92
+video_saved_sp           = $8c
+
+enemy_event_queue = engine_scratch
 
 ; Frame timing constants (NTSC; 24 eight-line visible rows)
 
@@ -13,6 +15,29 @@ video_visible_rows   = 24
 video_vblank_ticks   = 43
 video_overscan_ticks = 33
 
+
+    mac prepare_position_ptr
+
+    lda enemy_horizontal+{1}
+    and #$0f
+    asl
+    asl
+
+    ldy enemy_phase+{1}
+    beq .phase_zero
+
+    cpy #2
+    bne .store_pointer
+
+    eor #$c0
+
+.phase_zero:
+    eor #$40
+
+.store_pointer:
+    sta {2}
+
+    endm
 
 
 ; ========================================
@@ -82,26 +107,8 @@ video_draw_frame:
     ldy playfield_room
     jsr enemy_prepare_render_rows
     jsr enemy_prepare_horizontal
-    lda player_render_index
-    clc
-    adc #192
-    sta video_end_event
 
-    lda enemy_horizontal
-    and #$0f
-    asl
-    asl
-    sta video_position_ptr
-
-    ldy enemy_phase
-    beq video_prepare_ptr40
-    cpy #2
-    bne video_prepare_ptr_no_change
-    eor #$c0
-video_prepare_ptr40:
-    eor #$40
-
-video_prepare_ptr_no_change:
+    prepare_position_ptr 0,video_position_ptr
 
     lda enemy_position_events
     clc
@@ -109,6 +116,37 @@ video_prepare_ptr_no_change:
     sec
     sbc enemy_phase
     sta enemy_tile_boundary
+
+    lda enemy_position_events+1
+    sta enemy_event_queue
+
+    prepare_position_ptr 1,enemy_event_queue+1
+
+    lda enemy_horizontal+1
+    sta enemy_event_queue+2
+
+    lda enemy_fine_rows+1
+    sta enemy_event_queue+3
+
+    lda enemy_position_events+1
+    clc
+    adc #10
+    sec
+    sbc enemy_phase+1
+    sta enemy_event_queue+4
+
+    lda player_render_index
+    clc
+    adc #192
+    sta enemy_event_queue+5
+
+    lda #$c0
+    sta enemy_event_queue+6
+
+    lda #$00
+    sta enemy_event_queue+7
+    sta enemy_event_queue+8
+    sta enemy_event_queue+9
 ; Conventional HMOVE has completed. Set all object motion registers to
 ; the neutral value for Late HMOVE ($80, not $00) in the visible kernel.
 

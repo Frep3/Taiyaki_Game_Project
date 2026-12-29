@@ -62,14 +62,14 @@ enemy_init:
 ; Test positions: distinct X coordinates, ordered Y coordinates.
 ; The shared graphics buffer currently requires the same vertical phase.
 
-    lda #$70
+    lda #$20
     sta enemy_x
-    lda #$a6
+    lda #$a5
     sta enemy_y
 
     lda #$20
     sta enemy_x+1
-    lda #$80
+    lda #$99
     sta enemy_y+1
 
     lda #$50

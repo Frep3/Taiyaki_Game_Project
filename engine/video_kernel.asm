@@ -244,6 +244,10 @@ video_position_ptr_hi = $91
 ; The initial normal body skips its entry WSYNC (already synchronized).
 
 video_draw_visible:
+    tsx
+    stx video_saved_sp
+    ldx #(enemy_event_queue-1)
+    txs
 
     ldx player_render_index
 
@@ -266,6 +270,8 @@ video_kernel_end:
     sta wsync
     lda #$02
     sta vblank
+    ldx video_saved_sp
+    txs
     rts
 
 ; ========================================
@@ -336,19 +342,23 @@ video_position_fine_end:
     nop
 video_draw_enemy:
     draw_enemy_rom_line 0
-    lda video_end_event
+    pla
     sta enemy_position_events
     advance_enemy_tile_if_needed
     sta wsync
     draw_enemy_rom_line 1
-    lda #$c0
+    pla
     sta video_position_ptr
     advance_enemy_tile_if_needed
     sta wsync
     draw_enemy_rom_line 2
+    pla
+    sta enemy_horizontal
     advance_enemy_tile_if_needed
     sta wsync
     draw_enemy_rom_line 3
+    pla
+    sta enemy_fine_rows
     advance_enemy_tile_if_needed
     sta wsync
     draw_enemy_rom_line 4
@@ -362,6 +372,8 @@ video_draw_enemy:
     sta wsync
     draw_enemy_rom_line 7
     advance_enemy_tile_if_needed
+    pla
+    sta enemy_tile_boundary
     sta wsync
     draw_left
     inx
