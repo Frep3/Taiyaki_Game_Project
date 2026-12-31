@@ -4,6 +4,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 
+TEST_FILE="${1:?Usage: ./run.sh <test_file>}"
 build_dir=$(mktemp -d)
 trap 'rm -rf "$build_dir"' EXIT
 
@@ -14,7 +15,7 @@ echo "Building collision tests..."
     -Wall \
     -Wextra \
     -Werror \
-    test_collision.c \
+    "$TEST_FILE" \
     -o "$build_dir/test_collision"
 
 echo "Running collision tests..."
