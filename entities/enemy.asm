@@ -28,7 +28,6 @@ enemy_type       = enemy_y+enemy_max_count
 enemy_horizontal    = enemy_type+enemy_max_count
 enemy_phase         = $d2
 enemy_position_events = $d8
-enemy_boundary_delta = $87
 
 ; ========================================
 ; Enemy initialization
@@ -52,7 +51,7 @@ enemy_init:
     sta enemy_phase+3
     sta enemy_phase+4
 
-    lda #4
+    lda #1
     sta enemy_count
 
 ; Enable P1 vertical delay (GRP0 writes latch P1 graphics).
@@ -64,22 +63,22 @@ enemy_init:
 
     lda #$20
     sta enemy_x
-    lda #$a5
+    lda #$89
     sta enemy_y
 
-    lda #$20
+    lda #$50
     sta enemy_x+1
-    lda #$99
+    lda #$89
     sta enemy_y+1
 
-    lda #$50
+    lda #$78
     sta enemy_x+2
-    lda #$61
+    lda #$7d
     sta enemy_y+2
 
-    lda #$78
+    lda #$96
     sta enemy_x+3
-    lda #$40
+    lda #$71
     sta enemy_y+3
 
     lda #$70

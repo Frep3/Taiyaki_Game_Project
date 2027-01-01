@@ -8,12 +8,27 @@
 video_position_ptr    = $90
 video_position_ptr_hi = $91
 
+    mac set_object_enable
+    lda #{2}
+    sta {1}
+    endm
+
+    mac update_object_enables
+
+    lda {1}
+    sta enam0
+    lsr
+    sta enam1
+    lsr
+    sta enabl
+    endm
+
 ; ========================================
 ; Enemy rendering macro
 ; ========================================
 
     mac check_enemy_position_event
-    cpx enemy_position_events
+    cpx render_enemy_event
     bne .video_ignore_enemy_update
     jmp (video_position_ptr)
 .video_ignore_enemy_update:
@@ -30,7 +45,7 @@ video_position_ptr_hi = $91
     endm
 
     mac advance_enemy_tile_if_needed
-    cpx enemy_tile_boundary
+    cpx render_enemy_tile_boundary
     bne .ignore_advance_tile
     iny
 .ignore_advance_tile
@@ -101,20 +116,24 @@ video_position_ptr_hi = $91
     draw_right
 
     if {2} = 1
-        bit enemy_x
+        lda enemy_x
     endif
 
     if {3} = 1
-    repeat 5
-        nop
-    repend
-    bit enemy_x
-    bcs .keep_row_late
-    iny
-    jmp .position_ready
+        repeat 5
+            nop
+        repend
+
+        lda enemy_x
+
+        bcs .keep_row_late
+        iny
+        jmp .position_ready
+
 .keep_row_late:
-    nop
-    nop
+        nop
+        nop
+
 .position_ready:
     else
         repeat {1}
@@ -127,9 +146,10 @@ video_position_ptr_hi = $91
     if {3} = 1
         nop
     else
-    bcs .keep_row
-    iny
-.keep_row
+        bcs .keep_row
+        iny
+.keep_row:
+
         sta wsync
     endif
 
@@ -162,7 +182,7 @@ video_position_ptr_hi = $91
     endif
 
     if {1} = 1
-        bit enemy_x
+        lda enemy_x
         nop
         sta resp1
     endif
@@ -171,7 +191,7 @@ video_position_ptr_hi = $91
     sta pf2
 
     if {1} = 2
-        bit enemy_x
+        lda enemy_x
         sta resp1
     endif
 
@@ -216,7 +236,7 @@ video_position_ptr_hi = $91
     draw_left
     inx
     draw_right
-    cpx enemy_position_events
+    cpx render_enemy_event
     beq .dispatch_event
     txa
     eor player_render_index
@@ -252,6 +272,7 @@ video_position_ptr_hi = $91
 ; The initial normal body skips its entry WSYNC (already synchronized).
 
 video_draw_visible:
+    clv
     tsx
     stx video_saved_sp
     ldx #(enemy_event_queue-1)
@@ -334,60 +355,72 @@ video_position_fine:
     draw_left
     inx
     draw_right
-    lda enemy_horizontal
-    sta hmp1
-    lda video_position_ptr
-    lsr
-    bcs video_position_fine_increment
-    jmp video_position_fine_end
-video_position_fine_increment:
-    iny
 
-video_position_fine_end:
+    update_object_enables objects_enable_state
+
     sta hmove
     jmp video_draw_enemy
-    nop                         ; Unreachable layout padding.
-    nop
+
 video_draw_enemy:
+
+    bvc .keep_tile
+    iny
+.keep_tile:
     draw_enemy_rom_line 0
-    pla
-    sta enemy_position_events
-    advance_enemy_tile_if_needed
+    clv
     sta wsync
+
+    ; Activate M0
     draw_enemy_rom_line 1
     pla
-    sta video_position_ptr
-    advance_enemy_tile_if_needed
+    sta render_enemy_event
+    set_object_enable enam0,$02
     sta wsync
+
+    ; Activate M1 and advance tile
     draw_enemy_rom_line 2
     pla
-    sta enemy_horizontal
-    advance_enemy_tile_if_needed
+    sta video_position_ptr
+    iny
+    set_object_enable enam1,$02
     sta wsync
+
+    ; Activate Ball
     draw_enemy_rom_line 3
-    advance_enemy_tile_if_needed
+    set_object_enable enabl,$02
     sta wsync
+
+    ; Disable M0
     draw_enemy_rom_line 4
-    advance_enemy_tile_if_needed
+    bit enemy_x
+    nop
+    nop
+    set_object_enable enam0,$00
     sta wsync
+
+    ; Disable M1
     draw_enemy_rom_line 5
-    advance_enemy_tile_if_needed
-    sta wsync
-    draw_enemy_rom_line 6
-    advance_enemy_tile_if_needed
-    sta wsync
-    draw_enemy_rom_line 7
-    advance_enemy_tile_if_needed
     pla
-    sta enemy_tile_boundary
+    sta hmp1
+    set_object_enable enam1,$00
     sta wsync
+
+    ; Disable Ball
+    draw_enemy_rom_line 6
+    pla
+    sta render_enemy_tile_boundary
+    set_object_enable enabl,$00
+    sta wsync
+
+    draw_enemy_rom_line 7
+    sta wsync
+
     draw_left
     inx
     draw_right
     lda #$00
     sta grp1
     advance_tile_if_needed
-    jmp video_draw_row_normal
 
 ; ========================================
 ; Coarse positioning dispatch table
@@ -395,9 +428,51 @@ video_draw_enemy:
 ; Eleven four-byte entries: absolute JMP + unreachable one-byte NOP.
 ; The low byte of video_position_ptr is q*4; the high byte is fixed.
 ; Keep this table page-aligned and every entry exactly four bytes.
+video_position_coarse_0_phase0:
+    bit video_position_ptr_hi
+    jmp video_position_coarse_0
+
+video_position_coarse_1_phase0:
+    bit video_position_ptr_hi
+    jmp video_position_coarse_1
+
+video_position_coarse_2_phase0:
+    bit video_position_ptr_hi
+    jmp video_position_coarse_2
+
+video_position_coarse_3_phase0:
+    bit video_position_ptr_hi
+    jmp video_position_coarse_3
+
+video_position_coarse_4_phase0:
+    bit video_position_ptr_hi
+    jmp video_position_coarse_4
+
+video_position_coarse_5_phase0:
+    bit video_position_ptr_hi
+    jmp video_position_coarse_5
+
+video_position_coarse_6_phase0:
+    bit video_position_ptr_hi
+    jmp video_position_coarse_6
+
+video_position_coarse_7_phase0:
+    bit video_position_ptr_hi
+    jmp video_position_coarse_7
+
+video_position_coarse_8_phase0:
+    bit video_position_ptr_hi
+    jmp video_position_coarse_8
+
+video_position_coarse_9_phase0:
+    bit video_position_ptr_hi
+    jmp video_position_coarse_9
+
+video_position_coarse_10_phase0:
+    bit video_position_ptr_hi
+    jmp video_position_coarse_10
 
     align 256
-
 video_position_dispatch:
 
     jmp video_position_coarse_0
@@ -435,37 +510,37 @@ video_position_dispatch:
 
     ds $41-(*-video_position_dispatch), $6b
 
-    jmp video_position_coarse_0
+    jmp video_position_coarse_0_phase0
     nop
 
-    jmp video_position_coarse_1
+    jmp video_position_coarse_1_phase0
     nop
 
-    jmp video_position_coarse_2
+    jmp video_position_coarse_2_phase0
     nop
 
-    jmp video_position_coarse_3
+    jmp video_position_coarse_3_phase0
     nop
 
-    jmp video_position_coarse_4
+    jmp video_position_coarse_4_phase0
     nop
 
-    jmp video_position_coarse_5
+    jmp video_position_coarse_5_phase0
     nop
 
-    jmp video_position_coarse_6
+    jmp video_position_coarse_6_phase0
     nop
 
-    jmp video_position_coarse_7
+    jmp video_position_coarse_7_phase0
     nop
 
-    jmp video_position_coarse_8
+    jmp video_position_coarse_8_phase0
     nop
 
-    jmp video_position_coarse_9
+    jmp video_position_coarse_9_phase0
     nop
 
-    jmp video_position_coarse_10
+    jmp video_position_coarse_10_phase0
     nop
 
     ds $80-(*-video_position_dispatch), $ab
@@ -537,8 +612,6 @@ video_position_dispatch:
 
     clc
     jmp video_position_coarse_10
-
-
 
     ds $fc-(*-video_position_dispatch), $fe
 
