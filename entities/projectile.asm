@@ -231,3 +231,89 @@ projectile_query_solid:
     sta room_query_y+1
 
     jmp room_is_solid_world
+
+; ========================================
+; Projectile-enemy collision
+; ========================================
+; Point against 8x8 enemy hitbox
+; 
+; Carry set: enemy hit
+; Carry clear: no hit
+; Clobbers A, X and flags
+; ========================================
+
+projectile_enemy_contact:
+
+; Ignore incative projectiles
+
+    lda projectile_lifetime
+    beq projectile_enemy_miss
+
+; ========================================
+; Horizontal collision
+; ========================================
+; dx = projectile_x - enemy_x
+
+    lda projectile_x
+    sec
+    sbc enemy_x
+    tax
+
+    tax projectile_x+1
+    sbc enemy_x+1
+
+; Projectile is left of enemy
+
+    bcc projectile_enemy_miss
+
+; Horizontal distance >= 256
+
+    bne projectile_enemy_miss
+
+; Projectile is right of enemy
+
+    cpx #ENEMY_WIDTH
+    bcs projectile_enemy_miss
+
+; ========================================
+; Vertical collision
+; ========================================
+; dy = enemy_y - projectile_y
+
+    lda enemy_y
+    sec
+    sbc projectile_y
+    tax
+
+    lda enemy_y+1
+    sbc projectile_y+1
+
+; Projectile is above enemy
+
+    bcc projectile_enemy_miss
+
+; Vertical distance >= 256
+
+    bne projectile_enemy_miss
+
+; Projectile is below enemy
+
+    cpx #ENEMY_HEIGHT
+    bcs projectile_enemy_miss
+
+; ========================================
+; Enemy hit
+; ========================================
+
+projectile_enemy_hit:
+
+    lda #0
+    sta projectile_lifetime
+
+    sec
+    rts
+
+projectile_enemy_miss
+
+    clc
+    rts 
