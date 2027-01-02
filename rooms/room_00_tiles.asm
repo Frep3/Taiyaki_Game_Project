@@ -24,7 +24,7 @@
     room_row $80, $00, $00, $00, $01 ; row 17
     room_row $80, $00, $00, $00, $01 ; row 18
     room_row $80, $00, $00, $00, $01 ; row 19
-    room_row $80, $0f, $00, $00, $01 ; row 20
-    room_row $80, $00, $00, $7c, $01 ; row 21
+    room_row $80, $0f, $00, $f0, $01 ; row 20
+    room_row $80, $00, $00, $0c, $01 ; row 21
     room_row $80, $00, $00, $00, $01 ; row 22
     room_row $ff, $ff, $ff, $ff, $ff ; row 23

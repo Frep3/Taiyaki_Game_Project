@@ -15,7 +15,7 @@ engine_scrach
 
 enemy_count = $86
 
-enemy_tile_boundary = $d7
+enemy_tile_boundary = $aa
 
 enemy_x          = $BE
 enemy_y          = enemy_x+enemy_max_count
@@ -26,8 +26,8 @@ enemy_type       = enemy_y+enemy_max_count
 ; The vertical head/remaining entries use $FF to mark the end of the queue.
 
 enemy_horizontal    = enemy_type+enemy_max_count
-enemy_phase         = $d2
-enemy_position_events = $d8
+enemy_phase         = $a5
+enemy_position_events = $ab
 
 ; ========================================
 ; Enemy initialization
@@ -63,22 +63,22 @@ enemy_init:
 
     lda #$20
     sta enemy_x
-    lda #$89
+    lda #$a6
     sta enemy_y
 
     lda #$50
     sta enemy_x+1
-    lda #$89
+    lda #$58
     sta enemy_y+1
 
     lda #$78
     sta enemy_x+2
-    lda #$7d
+    lda #$46
     sta enemy_y+2
 
     lda #$96
     sta enemy_x+3
-    lda #$71
+    lda #$37
     sta enemy_y+3
 
     lda #$70
@@ -267,9 +267,14 @@ enemy_build_event_queue_loop:
     sta enemy_event_queue,y
     iny
 
+; store horizontal motion in the upper nibble
+
     lda enemy_horizontal,x
+    and #$f0
     sta enemy_event_queue,y
     iny
+
+; store boundary distance in the lower nibble
 
     lda enemy_position_events,x
     clc
@@ -292,9 +297,12 @@ enemy_build_event_queue_end:
     sta enemy_event_queue,y
     iny
 
-    lda #$00
+    lda #$80
     sta enemy_event_queue,y
+
     iny
+
+    lda #$00
     sta enemy_event_queue,y
 
     rts

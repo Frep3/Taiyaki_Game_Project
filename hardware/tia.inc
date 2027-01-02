@@ -38,11 +38,17 @@ vdelp1  = $26
 
 resp0   = $10
 resp1   = $11
+resm0   = $12
+resm1   = $13
+resbl   = $14
 
 ; player graphics
 
 grp0    = $1b
 grp1    = $1c
+enam0   = $1d
+enam1   = $1e
+enabl   = $1f
 
 ; Horizontal motion (P0, P1, M0, M1, ball)
 ; The high nibble selects motion; HMOVE applies it to all five objects.
@@ -53,5 +59,6 @@ hmp1    = $21
 hmm0    = $22
 hmm1    = $23
 hmbl    = $24
+resmp0  = $28
 hmove   = $2a
 hmclr   = $2b

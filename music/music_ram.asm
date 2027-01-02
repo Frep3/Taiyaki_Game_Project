@@ -10,12 +10,12 @@ MUSIC_NONE   = $FF
 
 ; shared workspace
 
-MUSIC_RAM_START = $A6
-MUSIC_RAM_END   = $B1
+MUSIC_RAM_START = $D2
+MUSIC_RAM_END   = $DD
 
 ; audio attributes
 
-sfx_pos             = $B1
+sfx_pos             = $DD
 music_volume_tmp    = $BC
 music_current_track = $BD
 

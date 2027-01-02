@@ -24,7 +24,7 @@ playfield_init:
 
 ; disable playfield reflection
 
-    lda #$00
+    lda #$11
     sta ctrlpf
 
 

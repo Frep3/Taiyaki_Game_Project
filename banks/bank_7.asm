@@ -18,6 +18,7 @@
     include "entities/enemy.asm"
     include "entities/enemy_graphics.asm"
     include "entities/player_movement.asm"
+    include "entities/missile.asm"
 
 ; queue sound effect
 
@@ -57,6 +58,7 @@ reset:
     jsr player_init
     jsr enemy_init
     jsr playfield_init
+    jsr missile_init
     jsr input_init
 
     lda #0

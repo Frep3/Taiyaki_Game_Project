@@ -60,6 +60,21 @@ video_position_ptr_hi = $91
     sta grp1
     endm
 
+    mac draw_enemy_rom_line_pull
+
+    draw_left
+    inx
+
+    pla
+    sta {2}
+
+    draw_right_pf
+
+    lda enemy_kernel_sprite_table+{1}
+    sta grp1
+
+    endm
+
 ; ========================================
 ; Asymmetric playfield and P0 rendering macros
 ; ========================================
@@ -84,16 +99,22 @@ video_position_ptr_hi = $91
 
     endm
 
-    mac draw_right
-
-    lda room_pf0_right_table,y
-    sta pf0
+    mac draw_right_pf
 
     lda room_pf1_right_table,y
     sta pf1
 
-    lda room_pf2_right_table,y
-    sta pf2
+    lda room_pf0_right_table,y
+    sta pf0
+
+    endm
+
+    mac draw_right
+
+    lda enemy_x
+    lda room_pf2_left_table,y
+
+    draw_right_pf
 
     endm
 
@@ -236,17 +257,20 @@ video_position_ptr_hi = $91
     draw_left
     inx
     draw_right
+
     cpx render_enemy_event
-    beq .dispatch_event
+    bne .no_event
+
+    jmp (video_position_ptr)
+
+.no_event:
     txa
     eor player_render_index
     and #7
     bne video_draw_row_normal
+
     iny
     jmp video_draw_row_normal
-
-.dispatch_event:
-    jmp (video_position_ptr)
 
     endm
 
@@ -270,6 +294,120 @@ video_position_ptr_hi = $91
 ; Entry: Y = first render-table row for the selected room.
 ; Prepare the first normal row before unblanking the display.
 ; The initial normal body skips its entry WSYNC (already synchronized).
+video_enemy_clear:
+
+    sta wsync
+
+    draw_left
+    inx
+    draw_right
+
+    lda #$00
+    sta grp1
+
+    bvc video_enemy_clear_keep_tile
+    iny
+
+video_enemy_clear_keep_tile:
+
+    lda render_enemy_horizontal
+    and #$0f
+    adc render_enemy_event
+    sta render_enemy_tile_boundary
+
+    clv
+
+video_draw_row_normal:
+    sta wsync
+video_draw_row_normal_body:
+    draw_row
+
+video_object_event:
+
+    bit objects_enable_state
+    bpl video_object_keep_tile
+    bvs video_objects_to_enemy
+    iny
+
+video_object_keep_tile:
+
+    sta wsync
+
+; apply object states
+
+    draw_left
+    inx
+    draw_right
+
+    lda objects_enable_state
+    sta enam0
+    lsr
+    sta enam1
+    ror
+    sta enabl
+
+    bpl video_object_keep_next_tile
+    iny
+
+video_object_keep_next_tile:
+
+    sta wsync
+
+; load next event position
+
+    draw_left
+    inx
+    draw_right
+
+    pla
+    sta render_enemy_event
+
+    pla
+    sta objects_enable_state
+
+    bvc video_object_keep_reload_tile
+    iny
+
+video_object_keep_reload_tile:
+
+    jmp video_draw_row_normal
+
+video_objects_to_enemy:
+
+    sta wsync
+
+    bit render_object_bridge
+    bvc video_kernel_end_after_sync
+
+    draw_left
+    inx
+    draw_right
+
+    pla
+    sta render_enemy_event
+
+    clv
+    sta wsync
+
+    draw_left
+    inx
+    draw_right
+
+    pla
+    sta video_position_ptr
+
+    advance_tile_if_needed
+
+video_kernel_end:
+
+    sta wsync
+
+video_kernel_end_after_sync:
+    lda #$02
+    sta vblank
+    ldx video_saved_sp
+    txs
+    rts
 
 video_draw_visible:
     clv
@@ -287,21 +425,14 @@ video_draw_visible:
     sta wsync
     sta vblank
     jmp video_draw_row_normal_body
-video_draw_row_normal:
-    sta wsync
-video_draw_row_normal_body:
-    draw_row
+
+
 
 ; Blank the display before returning through the room gateway.
 
-video_kernel_end:
 
-    sta wsync
-    lda #$02
-    sta vblank
-    ldx video_saved_sp
-    txs
-    rts
+
+
 
 ; ========================================
 ; Coarse positioning entry points
@@ -356,71 +487,113 @@ video_position_fine:
     inx
     draw_right
 
-    update_object_enables objects_enable_state
+    lda objects_enable_state
+    sta enam0
+    lsr
+    sta enam1
+    lsr
+    sta enabl
 
     sta hmove
     jmp video_draw_enemy
 
 video_draw_enemy:
+    ; sprite byte 0
+    ; handle phase 0 before rendering
 
     bvc .keep_tile
     iny
+
 .keep_tile:
+
     draw_enemy_rom_line 0
+
     clv
-    sta wsync
 
-    ; Activate M0
-    draw_enemy_rom_line 1
-    pla
-    sta render_enemy_event
-    set_object_enable enam0,$02
-    sta wsync
+    cpx render_enemy_tile_boundary
+    bne .skip_first_boundary
 
-    ; Activate M1 and advance tile
-    draw_enemy_rom_line 2
-    pla
-    sta video_position_ptr
     iny
-    set_object_enable enam1,$02
+    bit video_position_ptr_hi
+
+.skip_first_boundary:
     sta wsync
 
-    ; Activate Ball
-    draw_enemy_rom_line 3
-    set_object_enable enabl,$02
+    ; sprite byte 1 - activate m0
+
+    draw_enemy_rom_line_pull 1,render_enemy_event
+
+    advance_enemy_tile_if_needed
+
     sta wsync
 
-    ; Disable M0
+    ; sprite vyte 2 -activate m1
+
+    draw_enemy_rom_line_pull 2,video_position_ptr
+
+    advance_enemy_tile_if_needed
+    sta wsync
+
+    ; sprite byte 3 - activate ball
+
+    draw_enemy_rom_line_pull 3,render_enemy_horizontal
+
+    advance_enemy_tile_if_needed
+    sta wsync
+
+    ; sprite byte 4 - disable m0
+
     draw_enemy_rom_line 4
-    bit enemy_x
-    nop
-    nop
-    set_object_enable enam0,$00
-    sta wsync
 
-    ; Disable M1
-    draw_enemy_rom_line 5
-    pla
+    lda render_enemy_horizontal
     sta hmp1
-    set_object_enable enam1,$00
+    advance_enemy_tile_if_needed
     sta wsync
 
-    ; Disable Ball
-    draw_enemy_rom_line 6
-    pla
-    sta render_enemy_tile_boundary
-    set_object_enable enabl,$00
+    ; sprite byte 5 - disable m1
+
+    draw_enemy_rom_line 5
+
+    lda render_enemy_horizontal
+    sta objects_enable_state
+
+    advance_enemy_tile_if_needed
     sta wsync
+
+    ; sprite byte 6 - disable ball
+
+    draw_enemy_rom_line 6
+
+    advance_enemy_tile_if_needed
+    sta wsync
+
+    ; sprite 7 - prepare next horizontal motion
 
     draw_enemy_rom_line 7
-    sta wsync
+
+    advance_enemy_tile_if_needed
+
+    clc
+    jmp video_enemy_clear
+
+    ; clear p1 and load the next tile boundary
 
     draw_left
     inx
     draw_right
+
     lda #$00
     sta grp1
-    advance_tile_if_needed
+
+    pla
+    sta render_enemy_tile_boundary
+
+    bvc .skip_last_boundary
+    iny
+    clv
+
+.skip_last_boundary:
+    jmp video_draw_row_normal
 
 ; ========================================
 ; Coarse positioning dispatch table
@@ -612,6 +785,10 @@ video_position_dispatch:
 
     clc
     jmp video_position_coarse_10
+
+    ds $f0-(*-video_position_dispatch), $ea
+
+    jmp video_object_event
 
     ds $fc-(*-video_position_dispatch), $fe
 
