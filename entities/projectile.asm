@@ -97,3 +97,88 @@ projectile_spawn_rejected:
 
     clc
     rts
+
+; ========================================
+; Update projectile
+; ========================================
+; Carry set: projectile remains active
+; Carry clear: inactive or despawned
+; Clobbers A, X and flags
+; ========================================
+
+projectile_update:
+
+; Ignore incative projectiles
+
+    lda projectile_lifetime
+    beq projectile_update_inactive
+
+; Select movement direction
+
+    lda projectile_direction
+    bmi projectile_move_left
+    
+; ========================================
+; Move right
+; ========================================
+
+projectile_move_right:
+
+    lda projectile_x
+    clc
+    adc #1
+    tax
+
+    lda projectile_x+1
+    adc #0
+
+    bca projectile_despawn
+
+    jmp projectile_commit
+
+; ========================================
+; Move left
+; ========================================
+
+projectile_move_left:
+
+    lda projectile_x
+    sec
+    sbc #1
+    tax
+
+    lda projectile_x+1
+    sbc #0
+
+    bcc projectile_despawn
+
+; ========================================
+; Commit new position
+; ========================================
+
+projectile_commit:
+
+    sta projectile_x+1
+    stx projectile_x
+
+; Consume one frame of lifetime
+
+    dec projectile_lifetime
+    beq projectile_update_inactive
+
+    sec
+    rts
+
+; ========================================
+; Despawn projectile
+; ========================================
+
+projectile_despawn:
+
+    lda #0
+    sta projectile_lifetime
+
+projectile_update_inactive:
+
+    clc
+    rts
