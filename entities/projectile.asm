@@ -38,7 +38,7 @@ projectile_spawn:
 
 ; Spawn to the left
 
-    sta projectle_direction
+    sta projectile_direction
 
     lda player_x
     sec
@@ -55,7 +55,7 @@ projectile_spawn:
 
 ; Spawn to the right
 
-project_spawn_right:
+projectile_spawn_right:
 
     sta projectile_direction
 
@@ -99,7 +99,7 @@ projectile_spawn_y:
 
 ; Activate projectile
 
-    lda #PROJECTILE_TLL
+    lda #PROJECTILE_TTL
     sta projectile_lifetime
 
     sec
@@ -144,7 +144,7 @@ projectile_move_right:
     lda projectile_x+1
     adc #0
 
-    bca projectile_despawn
+    bcs projectile_despawn
 
     jmp projectile_commit
 
@@ -200,6 +200,12 @@ projectile_commit:
     sta projectile_x+1
     stx projectile_x
 
+    dec projectile_lifetime
+    beq projectile_update_inactive
+
+    sec
+    rts
+
 ; ========================================
 ; Despawn projectile
 ; ========================================
@@ -236,7 +242,7 @@ projectile_query_solid:
 ; Projectile-enemy collision
 ; ========================================
 ; Point against 8x8 enemy hitbox
-; 
+;
 ; Carry set: enemy hit
 ; Carry clear: no hit
 ; Clobbers A, X and flags
@@ -259,7 +265,7 @@ projectile_enemy_contact:
     sbc enemy_x
     tax
 
-    tax projectile_x+1
+    lda projectile_x+1
     sbc enemy_x+1
 
 ; Projectile is left of enemy
@@ -316,4 +322,4 @@ projectile_enemy_hit:
 projectile_enemy_miss
 
     clc
-    rts 
+    rts
