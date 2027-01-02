@@ -85,6 +85,18 @@ projectile_spawn_y:
 
     sta projectile_y+1
 
+; Reject spawn inside walls or outside room
+
+    lda projectile_x
+    sta room_query_x
+
+    lda projectile_x+1
+    sta room_query_x+1
+
+    jsr projectile_query_solid
+    bcs projectile_spawn_rejected
+
+
 ; Activate projectile
 
     lda #PROJECTILE_TLL
@@ -117,7 +129,7 @@ projectile_update:
 
     lda projectile_direction
     bmi projectile_move_left
-    
+
 ; ========================================
 ; Move right
 ; ========================================
@@ -158,16 +170,35 @@ projectile_move_left:
 
 projectile_commit:
 
+; Prepare candidate coordinates
+
+    sta room_query_x+1
+    stx room_query_x
+
+; Preserve candidate on stack
+
+    pha
+    txa
+    pha
+
+; Check map collision
+
+    jsr projectile_query_solid
+
+; Restore candidate wothout charging carry
+
+    pla
+    tax
+    pla
+
+; Despawn if candidate is solid
+
+    bcs projectile_despawn
+
+; Commit valid coordinates
+
     sta projectile_x+1
     stx projectile_x
-
-; Consume one frame of lifetime
-
-    dec projectile_lifetime
-    beq projectile_update_inactive
-
-    sec
-    rts
 
 ; ========================================
 ; Despawn projectile
@@ -182,3 +213,21 @@ projectile_update_inactive:
 
     clc
     rts
+
+; ========================================
+; Query projectil collision with room
+; ========================================
+; Candidate X already stored in room_query_x
+; Carry set: solid
+; Carry clear: empty
+; ========================================
+
+projectile_query_solid:
+
+    lda projectile_y
+    sta room_query_y
+
+    lda projectile_y+1
+    sta room_query_y+1
+
+    jmp room_is_solid_world
